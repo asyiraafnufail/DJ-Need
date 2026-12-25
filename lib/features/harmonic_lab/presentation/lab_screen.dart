@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/state/app_providers.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/studio_components.dart';
 import '../domain/camelot_math.dart';
 import 'widgets/camelot_wheel_painter.dart';
 
@@ -20,22 +21,9 @@ class _LabScreenState extends ConsumerState<LabScreen> {
   MusicalKey _trackBKey = CamelotMath.fromCamelot('10A')!;
 
   final List<DateTime> _tapTimestamps = [];
-  late final TextEditingController _bpmController;
+  bool _tapPressed = false;
 
-  @override
-  void initState() {
-    super.initState();
-    final initialBpm = ref.read(labBpmProvider);
-    _bpmController = TextEditingController(text: initialBpm.toStringAsFixed(1));
-  }
-
-  @override
-  void dispose() {
-    _bpmController.dispose();
-    super.dispose();
-  }
-
-  void _handleTapTempo() {
+  void _handleTapDown() {
     HapticFeedback.lightImpact();
     final now = DateTime.now();
 
@@ -60,359 +48,452 @@ class _LabScreenState extends ConsumerState<LabScreen> {
       if (avgMs > 0) {
         final bpm = (60000.0 / avgMs).clamp(40.0, 240.0);
         ref.read(labBpmProvider.notifier).state = bpm;
-        _bpmController.text = bpm.toStringAsFixed(1);
       }
     }
-    setState(() {});
+    setState(() => _tapPressed = true);
   }
 
-  void _resetTap() {
-    setState(() => _tapTimestamps.clear());
+  void _handleTapUp() {
+    if (_tapPressed) {
+      setState(() => _tapPressed = false);
+    }
+  }
+
+  void _nudgeBpm(double delta) {
+    HapticFeedback.selectionClick();
+    final current = ref.read(labBpmProvider);
+    ref.read(labBpmProvider.notifier).state = (current + delta).clamp(40.0, 240.0);
+  }
+
+  Future<void> _editBpmDialog(double currentBpm) async {
+    final controller = TextEditingController(text: currentBpm.toStringAsFixed(1));
+    final updated = await showDialog<double>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text(
+          'Set Tempo',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        ),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          style: AppTheme.monoReadout.copyWith(fontSize: 26),
+          textAlign: TextAlign.center,
+          decoration: const InputDecoration(suffixText: 'BPM'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel', style: TextStyle(color: AppTheme.textSecondary)),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: AppTheme.textPrimary,
+              foregroundColor: AppTheme.bgScaffold,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+            onPressed: () {
+              final val = double.tryParse(controller.text.trim());
+              if (val != null && val >= 30 && val <= 300) {
+                Navigator.pop(ctx, val);
+              }
+            },
+            child: const Text('Apply', style: TextStyle(fontWeight: FontWeight.w600)),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (updated != null) {
+      ref.read(labBpmProvider.notifier).state = updated;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    // Sync BPM controller when Inspect triggers "Send to Lab".
-    ref.listen<double>(labBpmProvider, (prev, next) {
-      final parsed = double.tryParse(_bpmController.text);
-      if (parsed == null || (parsed - next).abs() > 0.05) {
-        _bpmController.text = next.toStringAsFixed(1);
-      }
-    });
-
     final bpm = ref.watch(labBpmProvider);
     final matches = CamelotMath.getHarmonicMatches(_selectedKey);
     final shift = CamelotMath.calculateShortestPitchShift(_trackAKey, _trackBKey);
     final delays = CamelotMath.calculateDelayTimes(bpm);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('DJNeed · Lab'),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+      backgroundColor: Colors.transparent,
+      body: Column(
         children: [
-          _buildCamelotCard(matches),
-          const SizedBox(height: 16),
-          _buildPitchShiftCard(shift),
-          const SizedBox(height: 16),
-          _buildTempoDelayCard(bpm, delays),
+          const MinimalHeader(title: 'Lab'),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(
+                AppTheme.pagePadding,
+                4,
+                AppTheme.pagePadding,
+                100,
+              ),
+              children: [
+                _buildCamelotCard(matches),
+                const SizedBox(height: AppTheme.sectionGap),
+                _buildPitchShiftCard(shift),
+                const SizedBox(height: AppTheme.sectionGap),
+                _buildTempoDelayCard(bpm, delays),
+              ],
+            ),
+          ),
         ],
       ),
     );
   }
 
   Widget _buildCamelotCard(List<HarmonicMatch> matches) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Row(
-              children: [
-                Icon(Icons.donut_large_rounded, color: AppTheme.accentCyan, size: 18),
-                SizedBox(width: 8),
-                Text(
-                  'Camelot Harmonic Wheel',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              'Tap any key segment to highlight harmonic transitions.',
-              style: TextStyle(fontSize: 12, color: AppTheme.textSecondary),
-            ),
-            const SizedBox(height: 14),
-            Center(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final wheelSize = constraints.maxWidth.clamp(240.0, 320.0);
-                  return GestureDetector(
-                    onTapDown: (details) {
-                      final hit = CamelotWheelPainter.keyAtPosition(
-                        details.localPosition,
-                        Size(wheelSize, wheelSize),
-                      );
-                      if (hit != null && hit != _selectedKey) {
-                        HapticFeedback.selectionClick();
-                        setState(() => _selectedKey = hit);
-                      }
-                    },
-                    child: RepaintBoundary(
-                      child: CustomPaint(
-                        size: Size(wheelSize, wheelSize),
-                        painter: CamelotWheelPainter(selectedKey: _selectedKey),
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: 14),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: matches.map((m) {
-                final color = switch (m.relation) {
-                  HarmonicRelation.sameKey => AppTheme.accentCyan,
-                  HarmonicRelation.energyUp => AppTheme.accentEmerald,
-                  HarmonicRelation.energyDown => AppTheme.accentAmber,
-                  HarmonicRelation.relative => AppTheme.accentViolet,
-                };
-                return Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: color.withValues(alpha: 0.5)),
-                  ),
-                  child: Text(
-                    '${m.label}: ${m.key.displayLabel}',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
-                      color: color,
+    return SurfaceCard(
+      title: 'Camelot Wheel',
+      child: Column(
+        children: [
+          Center(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final wheelSize = constraints.maxWidth.clamp(240.0, 304.0);
+                return GestureDetector(
+                  onTapDown: (details) {
+                    final hit = CamelotWheelPainter.keyAtPosition(
+                      details.localPosition,
+                      Size(wheelSize, wheelSize),
+                    );
+                    if (hit != null && hit != _selectedKey) {
+                      HapticFeedback.selectionClick();
+                      setState(() => _selectedKey = hit);
+                    }
+                  },
+                  child: RepaintBoundary(
+                    child: CustomPaint(
+                      size: Size(wheelSize, wheelSize),
+                      painter: CamelotWheelPainter(selectedKey: _selectedKey),
                     ),
                   ),
                 );
-              }).toList(),
+              },
             ),
-          ],
-        ),
+          ),
+          const SizedBox(height: AppTheme.elementGap),
+          GridView.count(
+            crossAxisCount: 2,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: AppTheme.gridGap,
+            crossAxisSpacing: AppTheme.gridGap,
+            childAspectRatio: 2.55,
+            children: matches.map((m) {
+              final accent = switch (m.relation) {
+                HarmonicRelation.sameKey => AppTheme.textPrimary,
+                HarmonicRelation.energyUp => AppTheme.accentSage,
+                HarmonicRelation.energyDown => AppTheme.accentSand,
+                HarmonicRelation.relative => AppTheme.accentMutedViolet,
+              };
+              final label = switch (m.relation) {
+                HarmonicRelation.sameKey => 'Selected',
+                HarmonicRelation.energyUp => '+1 Energy',
+                HarmonicRelation.energyDown => '-1 Energy',
+                HarmonicRelation.relative => m.key.isMinor ? 'Relative Minor' : 'Relative Major',
+              };
+              return Material(
+                color: AppTheme.bgElevated,
+                borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    setState(() => _selectedKey = m.key);
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+                      border: Border.all(
+                        color: m.relation == HarmonicRelation.sameKey
+                            ? AppTheme.textSecondary
+                            : accent.withValues(alpha: 0.32),
+                      ),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          label,
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w500,
+                            color: accent,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${m.key.camelot} · ${m.key.standardName}',
+                          style: AppTheme.monoReadout.copyWith(fontSize: 13.5),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ],
       ),
     );
   }
 
   Widget _buildPitchShiftCard(PitchShiftResult shift) {
-    final badgeColor =
-        shift.isHarmonicMatch ? AppTheme.accentEmerald : AppTheme.accentAmber;
+    final statusColor = shift.isHarmonicMatch ? AppTheme.accentSage : AppTheme.accentSand;
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Row(
-              children: [
-                Icon(Icons.tune_rounded, color: AppTheme.accentAmber, size: 18),
-                SizedBox(width: 8),
-                Text(
-                  'Pitch-Shift Calculator',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+    return SurfaceCard(
+      title: 'Pitch Shift',
+      trailing: MinimalTag(
+        label: shift.isHarmonicMatch ? 'Harmonic' : 'Shift',
+        color: statusColor,
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: MinimalKeyButton(
+                  label: 'Track A',
+                  selectedKey: _trackAKey,
+                  onSelected: (k) => setState(() => _trackAKey = k),
                 ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: DropdownButtonFormField<MusicalKey>(
-                    initialValue: _trackAKey,
-                    decoration: const InputDecoration(labelText: 'Track A Key'),
-                    dropdownColor: AppTheme.bgElevated,
-                    items: CamelotMath.allKeys
-                        .map(
-                          (k) => DropdownMenuItem(
-                            value: k,
-                            child: Text(k.displayLabel, style: const TextStyle(fontSize: 13)),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (value) {
-                      if (value != null) setState(() => _trackAKey = value);
-                    },
-                  ),
-                ),
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 10),
-                  child: Icon(Icons.arrow_forward_rounded, color: AppTheme.textMuted, size: 18),
-                ),
-                Expanded(
-                  child: DropdownButtonFormField<MusicalKey>(
-                    initialValue: _trackBKey,
-                    decoration: const InputDecoration(labelText: 'Track B Key'),
-                    dropdownColor: AppTheme.bgElevated,
-                    items: CamelotMath.allKeys
-                        .map(
-                          (k) => DropdownMenuItem(
-                            value: k,
-                            child: Text(k.displayLabel, style: const TextStyle(fontSize: 13)),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (value) {
-                      if (value != null) setState(() => _trackBKey = value);
-                    },
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              decoration: BoxDecoration(
-                color: AppTheme.bgElevated,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: AppTheme.border),
               ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Column(
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppTheme.gridGap),
+                child: MinimalIconButton(
+                  icon: Icons.swap_horiz_rounded,
+                  tooltip: 'Swap keys',
+                  onTap: () => setState(() {
+                    final tmp = _trackAKey;
+                    _trackAKey = _trackBKey;
+                    _trackBKey = tmp;
+                  }),
+                ),
+              ),
+              Expanded(
+                child: MinimalKeyButton(
+                  label: 'Track B',
+                  selectedKey: _trackBKey,
+                  onSelected: (k) => setState(() => _trackBKey = k),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppTheme.elementGap),
+          InsetBox(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'SHORTEST SHIFT',
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          letterSpacing: 1.0,
-                          color: AppTheme.textMuted,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
+                      const Text('Semitones', style: AppTheme.caption),
                       const SizedBox(height: 2),
                       Text(
-                        '${shift.formattedSemitones}  (${shift.formattedCents})',
-                        style: AppTheme.monoReadout.copyWith(fontSize: 18),
+                        shift.formattedSemitones,
+                        style: AppTheme.monoReadout.copyWith(fontSize: 20),
                       ),
                     ],
                   ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: badgeColor.withValues(alpha: 0.16),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: badgeColor.withValues(alpha: 0.6)),
-                    ),
-                    child: Text(
-                      shift.isHarmonicMatch ? 'Harmonic Safe' : 'Shift Needed',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: badgeColor,
+                ),
+                Container(width: 1, height: 32, color: AppTheme.border),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      const Text('Cents', style: AppTheme.caption),
+                      const SizedBox(height: 2),
+                      Text(
+                        shift.formattedCents,
+                        style: AppTheme.monoReadout.copyWith(
+                          fontSize: 20,
+                          color: AppTheme.textSecondary,
+                        ),
                       ),
-                    ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
   Widget _buildTempoDelayCard(double bpm, List<DelayTimeEntry> delays) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Row(
-              children: [
-                Icon(Icons.touch_app_rounded, color: AppTheme.accentCyan, size: 18),
-                SizedBox(width: 8),
-                Text(
-                  'Tap Tempo & Delay / Reverb Calc',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Row(
+    return SurfaceCard(
+      title: 'Tempo & Delay',
+      trailing: _tapTimestamps.isEmpty
+          ? null
+          : Text('${_tapTimestamps.length} taps', style: AppTheme.caption),
+      child: Column(
+        children: [
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Expanded(
-                  child: TextField(
-                    controller: _bpmController,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    style: AppTheme.monoReadout.copyWith(fontSize: 22),
-                    decoration: const InputDecoration(
-                      labelText: 'BPM',
-                      suffixText: 'BPM',
+                  flex: 6,
+                  child: InsetBox(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Text('BPM', style: AppTheme.caption),
+                        const SizedBox(height: 2),
+                        GestureDetector(
+                          onTap: () => _editBpmDialog(bpm),
+                          child: Text(
+                            bpm.toStringAsFixed(1),
+                            style: AppTheme.monoReadout.copyWith(
+                              fontSize: 32,
+                              height: 1.05,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            _StepButton(label: '-1', onTap: () => _nudgeBpm(-1)),
+                            const SizedBox(width: 6),
+                            _StepButton(
+                              label: 'Reset',
+                              onTap: () => setState(() => _tapTimestamps.clear()),
+                            ),
+                            const SizedBox(width: 6),
+                            _StepButton(label: '+1', onTap: () => _nudgeBpm(1)),
+                          ],
+                        ),
+                      ],
                     ),
-                    onChanged: (value) {
-                      final parsed = double.tryParse(value);
-                      if (parsed != null && parsed >= 30 && parsed <= 300) {
-                        ref.read(labBpmProvider.notifier).state = parsed;
-                      }
-                    },
                   ),
                 ),
-                const SizedBox(width: 12),
-                Material(
-                  color: AppTheme.accentCyan,
-                  borderRadius: BorderRadius.circular(12),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: _handleTapTempo,
-                    child: const SizedBox(
-                      width: 112,
-                      height: 54,
-                      child: Center(
-                        child: Text(
-                          'TAP',
-                          style: TextStyle(
-                            color: Color(0xFF001A1F),
-                            fontSize: 16,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 1.5,
+                const SizedBox(width: AppTheme.gridGap),
+                Expanded(
+                  flex: 5,
+                  child: GestureDetector(
+                    onTapDown: (_) => _handleTapDown(),
+                    onTapUp: (_) => _handleTapUp(),
+                    onTapCancel: _handleTapUp,
+                    child: AnimatedScale(
+                      scale: _tapPressed ? 0.96 : 1.0,
+                      duration: const Duration(milliseconds: 70),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: AppTheme.textPrimary,
+                          borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+                        ),
+                        child: const Center(
+                          child: Text(
+                            'Tap',
+                            style: TextStyle(
+                              color: AppTheme.bgScaffold,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.4,
+                            ),
                           ),
                         ),
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(width: 6),
-                IconButton(
-                  tooltip: 'Reset tap history',
-                  onPressed: _resetTap,
-                  icon: const Icon(Icons.refresh_rounded, color: AppTheme.textSecondary),
-                ),
               ],
             ),
-            if (_tapTimestamps.isNotEmpty) ...[
-              const SizedBox(height: 6),
-              Text(
-                '${_tapTimestamps.length} taps recorded (auto-resets after 2.5s idle)',
-                style: const TextStyle(fontSize: 11, color: AppTheme.textMuted),
-              ),
-            ],
-            const SizedBox(height: 14),
-            const Divider(),
-            const SizedBox(height: 10),
-            for (final entry in delays)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 5),
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: 56,
-                      child: Text(
-                        entry.division,
-                        style: AppTheme.monoReadout.copyWith(
-                          fontSize: 13.5,
-                          color: AppTheme.accentCyan,
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      child: Text(
-                        entry.label,
-                        style: const TextStyle(fontSize: 13, color: AppTheme.textSecondary),
-                      ),
-                    ),
-                    Text(
-                      '${entry.milliseconds.toStringAsFixed(1)} ms',
-                      style: AppTheme.monoReadout.copyWith(fontSize: 13.5),
-                    ),
-                  ],
-                ),
-              ),
+          ),
+          const SizedBox(height: AppTheme.elementGap),
+          if (delays.length >= 4)
+            GridView.count(
+              crossAxisCount: 2,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: AppTheme.gridGap,
+              crossAxisSpacing: AppTheme.gridGap,
+              childAspectRatio: 2.75,
+              children: delays.take(4).map((entry) => _DelayTile(entry: entry)).toList(),
+            ),
+          if (delays.length > 4) ...[
+            const SizedBox(height: AppTheme.gridGap),
+            for (final entry in delays.skip(4))
+              _DelayTile(entry: entry, fullWidth: true),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+class _DelayTile extends StatelessWidget {
+  const _DelayTile({required this.entry, this.fullWidth = false});
+  final DelayTimeEntry entry;
+  final bool fullWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    return InsetBox(
+      padding: EdgeInsets.symmetric(horizontal: 12, vertical: fullWidth ? 12 : 8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                entry.division,
+                style: AppTheme.monoReadout.copyWith(fontSize: 13.5),
+              ),
+              Text(entry.label, style: AppTheme.caption.copyWith(fontSize: 10.5)),
+            ],
+          ),
+          Text(
+            '${entry.milliseconds.toStringAsFixed(0)} ms',
+            style: AppTheme.monoReadout.copyWith(
+              fontSize: 13,
+              color: AppTheme.textSecondary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StepButton extends StatelessWidget {
+  const _StepButton({required this.label, required this.onTap});
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppTheme.bgCard,
+      borderRadius: BorderRadius.circular(8),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: AppTheme.border),
+          ),
+          child: Text(
+            label,
+            style: const TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w500,
+              color: AppTheme.textSecondary,
+            ),
+          ),
         ),
       ),
     );

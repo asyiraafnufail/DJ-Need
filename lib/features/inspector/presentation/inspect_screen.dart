@@ -11,6 +11,7 @@ import '../../../core/database/app_database.dart';
 import '../../../core/state/app_providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/hash_utils.dart';
+import '../../../core/widgets/studio_components.dart';
 import '../data/analysis_cache_repository.dart';
 import '../data/audio_decoder_channel.dart';
 import '../domain/bpm_isolate.dart';
@@ -59,8 +60,8 @@ class _InspectScreenState extends ConsumerState<InspectScreen> {
     setState(() {
       _progress = event.progress;
       _stageText = switch (event.stage) {
-        'decoding' => 'Decoding full track… ${(event.progress * 100).toStringAsFixed(0)}%',
-        'completed' => 'Computing tempo & drift…',
+        'decoding' => 'Decoding audio… ${(event.progress * 100).toStringAsFixed(0)}%',
+        'completed' => 'Calculating tempo…',
         'cancelled' => 'Cancelled',
         'error' => 'Error while decoding',
         _ => event.stage,
@@ -69,6 +70,7 @@ class _InspectScreenState extends ConsumerState<InspectScreen> {
   }
 
   Future<void> _pickAndInspect() async {
+    HapticFeedback.selectionClick();
     setState(() => _errorMessage = null);
 
     final picked = await FilePicker.platform.pickFiles(
@@ -102,7 +104,6 @@ class _InspectScreenState extends ConsumerState<InspectScreen> {
       try {
         meta = await ref.read(audioDecoderChannelProvider).readMetadata(filePath);
       } catch (_) {
-        // Fallback metadata when native decoder isn't available (e.g. non-mobile preview).
         final size = await File(filePath).length();
         meta = AudioMetadata(
           codec: p.extension(filePath).replaceFirst('.', '').toUpperCase(),
@@ -141,11 +142,12 @@ class _InspectScreenState extends ConsumerState<InspectScreen> {
     final hash = _fileHash;
     if (path == null || hash == null || _isAnalyzing) return;
 
+    HapticFeedback.lightImpact();
     setState(() {
       _isAnalyzing = true;
       _isCached = false;
       _progress = 0.0;
-      _stageText = 'Starting native decoder…';
+      _stageText = 'Starting decoder…';
       _errorMessage = null;
     });
 
@@ -154,7 +156,7 @@ class _InspectScreenState extends ConsumerState<InspectScreen> {
       final decodeResult = await decoder.analyzeFile(path);
 
       if (!mounted) return;
-      setState(() => _stageText = 'Analyzing tempo in isolate…');
+      setState(() => _stageText = 'Analyzing tempo…');
 
       final analysis = await analyzeBpmInIsolate(
         onsetEnvelope: decodeResult.onsetEnvelope,
@@ -203,6 +205,7 @@ class _InspectScreenState extends ConsumerState<InspectScreen> {
   }
 
   Future<void> _cancelAnalysis() async {
+    HapticFeedback.selectionClick();
     await ref.read(audioDecoderChannelProvider).cancelAnalysis();
     if (!mounted) return;
     setState(() {
@@ -215,6 +218,7 @@ class _InspectScreenState extends ConsumerState<InspectScreen> {
   void _sendToLab() {
     final bpm = _adjustedBpm;
     if (bpm == null || bpm <= 0) return;
+    HapticFeedback.lightImpact();
     ref.read(labBpmProvider.notifier).state = bpm;
     ref.read(activeTabIndexProvider.notifier).state = 0;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -239,69 +243,133 @@ class _InspectScreenState extends ConsumerState<InspectScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('DJNeed · Inspect'),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+      backgroundColor: Colors.transparent,
+      body: Column(
         children: [
-          FilledButton.icon(
-            style: FilledButton.styleFrom(
-              backgroundColor: AppTheme.accentCyan,
-              foregroundColor: const Color(0xFF001A1F),
-              padding: const EdgeInsets.symmetric(vertical: 14),
-            ),
-            onPressed: _isAnalyzing ? null : _pickAndInspect,
-            icon: const Icon(Icons.audio_file_outlined),
-            label: Text(
-              _filePath == null ? 'Select Audio File (MP3 / WAV / FLAC / M4A)' : 'Change Audio File',
-              style: const TextStyle(fontWeight: FontWeight.w800),
-            ),
+          MinimalHeader(
+            title: 'Inspect',
+            actions: _metadata != null
+                ? [
+                    MinimalIconButton(
+                      icon: Icons.folder_open_rounded,
+                      tooltip: 'Change file',
+                      onTap: _isAnalyzing ? () {} : _pickAndInspect,
+                    ),
+                  ]
+                : const [],
           ),
-          if (_errorMessage != null) ...[
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppTheme.accentCoral.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: AppTheme.accentCoral.withValues(alpha: 0.5)),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(
+                AppTheme.pagePadding,
+                4,
+                AppTheme.pagePadding,
+                100,
               ),
-              child: Text(
-                _errorMessage!,
-                style: const TextStyle(color: AppTheme.accentCoral, fontSize: 12.5),
-              ),
-            ),
-          ],
-          if (_metadata != null) ...[
-            const SizedBox(height: 16),
-            _buildMetadataCard(_metadata!),
-            const SizedBox(height: 16),
-            _buildAnalyzerCard(),
-          ],
-          if (_analysis != null && _adjustedBpm != null) ...[
-            const SizedBox(height: 16),
-            _buildResultCard(_analysis!, _adjustedBpm!),
-          ],
-          if (_metadata == null && _errorMessage == null) ...[
-            const SizedBox(height: 48),
-            const Column(
               children: [
-                Icon(Icons.graphic_eq_rounded, size: 54, color: AppTheme.textMuted),
-                SizedBox(height: 12),
-                Text(
-                  'Full-Track Offline Analyzer',
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-                ),
-                SizedBox(height: 6),
-                Text(
-                  'Low-memory streaming DSP with fast SQLite hash cache.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: AppTheme.textSecondary, fontSize: 13),
-                ),
+                if (_errorMessage != null) ...[
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: AppTheme.accentDanger.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+                      border: Border.all(
+                        color: AppTheme.accentDanger.withValues(alpha: 0.4),
+                      ),
+                    ),
+                    child: Text(
+                      _errorMessage!,
+                      style: const TextStyle(
+                        color: AppTheme.accentDanger,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppTheme.sectionGap),
+                ],
+                if (_metadata == null)
+                  _buildEmptyPicker()
+                else ...[
+                  _buildMetadataCard(_metadata!),
+                  const SizedBox(height: AppTheme.sectionGap),
+                  _buildAnalyzerCard(),
+                  if (_analysis != null && _adjustedBpm != null) ...[
+                    const SizedBox(height: AppTheme.sectionGap),
+                    _buildResultCard(_analysis!, _adjustedBpm!),
+                  ],
+                ],
               ],
             ),
-          ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmptyPicker() {
+    return SurfaceCard(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
+      child: Column(
+        children: [
+          Container(
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(
+              color: AppTheme.bgElevated,
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: const Icon(
+              Icons.graphic_eq_rounded,
+              size: 30,
+              color: AppTheme.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 16),
+          const Text(
+            'Analyze local audio',
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Full-track offline BPM detection with low-memory streaming and SQLite cache.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: AppTheme.textSecondary,
+              fontSize: 13,
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 16),
+          const Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            alignment: WrapAlignment.center,
+            children: [
+              MinimalTag(label: 'MP3', color: AppTheme.textSecondary),
+              MinimalTag(label: 'WAV', color: AppTheme.textSecondary),
+              MinimalTag(label: 'FLAC', color: AppTheme.textSecondary),
+              MinimalTag(label: 'M4A', color: AppTheme.textSecondary),
+            ],
+          ),
+          const SizedBox(height: 22),
+          SizedBox(
+            width: double.infinity,
+            height: AppTheme.controlHeight,
+            child: FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: AppTheme.textPrimary,
+                foregroundColor: AppTheme.bgScaffold,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+                ),
+              ),
+              onPressed: _pickAndInspect,
+              child: const Text(
+                'Select Audio File',
+                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -310,161 +378,172 @@ class _InspectScreenState extends ConsumerState<InspectScreen> {
   Widget _buildMetadataCard(AudioMetadata meta) {
     final quality = meta.qualityLabel;
     final badgeColor = switch (quality) {
-      'Lossless' => AppTheme.accentEmerald,
-      'High 320 kbps' => AppTheme.accentCyan,
-      _ => AppTheme.accentAmber,
+      'Lossless' => AppTheme.accentSage,
+      'High 320 kbps' => AppTheme.accentSlate,
+      _ => AppTheme.accentSand,
     };
     final title = meta.title?.isNotEmpty == true
         ? meta.title!
         : p.basenameWithoutExtension(_filePath ?? 'Track');
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(10),
-              child: meta.coverArtBytes != null
-                  ? Image.memory(
-                      meta.coverArtBytes!,
-                      width: 72,
-                      height: 72,
-                      fit: BoxFit.cover,
-                    )
-                  : Container(
-                      width: 72,
-                      height: 72,
-                      color: AppTheme.bgElevated,
-                      child: const Icon(Icons.album_rounded, size: 36, color: AppTheme.textMuted),
-                    ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
-                  ),
-                  if (meta.artist?.isNotEmpty == true) ...[
-                    const SizedBox(height: 2),
+    return SurfaceCard(
+      title: 'Metadata',
+      trailing: MinimalTag(label: quality, color: badgeColor),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+                child: meta.coverArtBytes != null
+                    ? Image.memory(
+                        meta.coverArtBytes!,
+                        width: 72,
+                        height: 72,
+                        fit: BoxFit.cover,
+                      )
+                    : Container(
+                        width: 72,
+                        height: 72,
+                        color: AppTheme.bgElevated,
+                        child: const Icon(
+                          Icons.album_rounded,
+                          size: 32,
+                          color: AppTheme.textMuted,
+                        ),
+                      ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      meta.artist!,
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 15.5,
+                        height: 1.25,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      meta.artist?.isNotEmpty == true ? meta.artist! : 'Unknown Artist',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12.5),
+                      style: const TextStyle(
+                        color: AppTheme.textSecondary,
+                        fontSize: 13,
+                      ),
                     ),
                   ],
-                  const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: badgeColor.withValues(alpha: 0.16),
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: badgeColor.withValues(alpha: 0.55)),
-                    ),
-                    child: Text(
-                      quality,
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: badgeColor),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 10,
-                    runSpacing: 4,
-                    children: [
-                      _MetaItem(meta.codec),
-                      if (meta.bitrateKbps != null) _MetaItem('${meta.bitrateKbps} kbps'),
-                      _MetaItem('${(meta.sampleRate / 1000).toStringAsFixed(1)} kHz'),
-                      _MetaItem('${meta.channels} ch'),
-                      _MetaItem(_formatDuration(meta.durationMs)),
-                      _MetaItem(_formatFileSize(meta.fileSizeBytes)),
-                    ],
-                  ),
-                ],
+                ),
               ),
-            ),
-          ],
-        ),
+            ],
+          ),
+          const SizedBox(height: AppTheme.elementGap),
+          GridView.count(
+            crossAxisCount: 3,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: AppTheme.gridGap,
+            crossAxisSpacing: AppTheme.gridGap,
+            childAspectRatio: 1.8,
+            children: [
+              _SpecCell('Codec', meta.codec),
+              _SpecCell(
+                'Bitrate',
+                meta.bitrateKbps != null ? '${meta.bitrateKbps}k' : 'PCM',
+              ),
+              _SpecCell('Sample Rate', '${(meta.sampleRate / 1000).toStringAsFixed(1)} kHz'),
+              _SpecCell('Channels', '${meta.channels} ch'),
+              _SpecCell('Duration', _formatDuration(meta.durationMs)),
+              _SpecCell('Size', _formatFileSize(meta.fileSizeBytes)),
+            ],
+          ),
+        ],
       ),
     );
   }
 
   Widget _buildAnalyzerCard() {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'BPM Range',
-              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: BpmRange.values.map((range) {
-                return ChoiceChip(
-                  label: Text(range.label),
-                  selected: _selectedRange == range,
-                  onSelected: _isAnalyzing
-                      ? null
-                      : (_) => setState(() => _selectedRange = range),
-                );
-              }).toList(),
-            ),
-            const SizedBox(height: 14),
-            if (_isAnalyzing) ...[
-              LinearProgressIndicator(
-                value: _progress > 0 ? _progress : null,
-                backgroundColor: AppTheme.bgElevated,
-                color: AppTheme.accentCyan,
-                minHeight: 8,
-                borderRadius: BorderRadius.circular(4),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return SurfaceCard(
+      title: 'BPM Range',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          PillSegmentedControl<BpmRange>(
+            values: BpmRange.values,
+            selected: _selectedRange,
+            labelBuilder: (r) => r.label,
+            enabled: !_isAnalyzing,
+            onSelected: (r) => setState(() => _selectedRange = r),
+          ),
+          const SizedBox(height: AppTheme.elementGap),
+          if (_isAnalyzing) ...[
+            InsetBox(
+              padding: const EdgeInsets.all(14),
+              child: Column(
                 children: [
-                  Expanded(
-                    child: Text(
-                      _stageText,
-                      style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary),
-                    ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(_stageText, style: AppTheme.caption),
+                      Text(
+                        '${(_progress * 100).toStringAsFixed(0)}%',
+                        style: AppTheme.monoReadout.copyWith(fontSize: 13),
+                      ),
+                    ],
                   ),
-                  TextButton.icon(
-                    onPressed: _cancelAnalysis,
-                    icon: const Icon(Icons.close_rounded, size: 16, color: AppTheme.accentCoral),
-                    label: const Text('Cancel', style: TextStyle(color: AppTheme.accentCoral)),
+                  const SizedBox(height: 10),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+                    child: LinearProgressIndicator(
+                      value: _progress > 0 ? _progress : null,
+                      backgroundColor: AppTheme.bgCard,
+                      color: AppTheme.textPrimary,
+                      minHeight: 4,
+                    ),
                   ),
                 ],
               ),
-            ] else
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: AppTheme.accentCyan),
-                    foregroundColor: AppTheme.accentCyan,
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                  ),
-                  onPressed: _startAnalysis,
-                  icon: const Icon(Icons.analytics_outlined),
-                  label: Text(
-                    _analysis == null ? 'Analyze Full-Track BPM' : 'Re-analyze BPM',
-                    style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: AppTheme.gridGap),
+            SizedBox(
+              height: AppTheme.controlHeight,
+              child: OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  side: BorderSide(color: AppTheme.accentDanger.withValues(alpha: 0.5)),
+                  foregroundColor: AppTheme.accentDanger,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppTheme.radiusControl),
                   ),
                 ),
+                onPressed: _cancelAnalysis,
+                child: const Text('Cancel', style: TextStyle(fontWeight: FontWeight.w600)),
               ),
-          ],
-        ),
+            ),
+          ] else
+            SizedBox(
+              height: AppTheme.controlHeight,
+              child: FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppTheme.textPrimary,
+                  foregroundColor: AppTheme.bgScaffold,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+                  ),
+                ),
+                onPressed: _startAnalysis,
+                child: Text(
+                  _analysis == null ? 'Analyze Full-Track BPM' : 'Re-analyze BPM',
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -472,165 +551,224 @@ class _InspectScreenState extends ConsumerState<InspectScreen> {
   Widget _buildResultCard(BpmAnalysisResult result, double bpm) {
     final confidencePct = (result.confidence * 100).round();
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return SurfaceCard(
+      title: 'Result',
+      trailing: _isCached
+          ? const MinimalTag(label: 'Cached', color: AppTheme.accentSage)
+          : MinimalTag(label: result.bpmRange.label, color: AppTheme.textSecondary),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InsetBox(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+            child: Column(
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Row(
-                      children: [
-                        Text(
-                          bpm.toStringAsFixed(1),
-                          style: AppTheme.monoReadout.copyWith(
-                            fontSize: 38,
-                            color: AppTheme.accentCyan,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        const Text(
-                          'BPM',
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: AppTheme.textSecondary,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
                     Text(
-                      'Confidence: $confidencePct% · Range: ${result.bpmRange.label}',
-                      style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary),
+                      bpm.toStringAsFixed(1),
+                      style: AppTheme.monoReadout.copyWith(fontSize: 44, height: 1.0),
+                    ),
+                    const SizedBox(width: 8),
+                    const Text(
+                      'BPM',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.textSecondary,
+                      ),
                     ),
                   ],
                 ),
-                if (_isCached)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: AppTheme.accentEmerald.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: AppTheme.accentEmerald.withValues(alpha: 0.5)),
-                    ),
-                    child: const Text(
-                      'Cached',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: AppTheme.accentEmerald,
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    const Text('Confidence', style: AppTheme.caption),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(999),
+                        child: LinearProgressIndicator(
+                          value: result.confidence.clamp(0.0, 1.0),
+                          backgroundColor: AppTheme.bgCard,
+                          color: AppTheme.textSecondary,
+                          minHeight: 4,
+                        ),
                       ),
                     ),
-                  ),
+                    const SizedBox(width: 10),
+                    Text(
+                      '$confidencePct%',
+                      style: AppTheme.monoReadout.copyWith(
+                        fontSize: 12,
+                        color: AppTheme.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
-            if (result.hasTempoDrift) ...[
-              const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: AppTheme.accentAmber.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: AppTheme.accentAmber.withValues(alpha: 0.55)),
+          ),
+          if (result.hasTempoDrift) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppTheme.accentSand.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Text(
+                'Tempo drift detected between track halves. Live or disco recordings may vary.',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: AppTheme.accentSand,
+                  fontWeight: FontWeight.w500,
                 ),
-                child: const Row(
-                  children: [
-                    Icon(Icons.warning_amber_rounded, color: AppTheme.accentAmber, size: 18),
-                    SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Tempo drift detected between track halves. Live/disco recordings may vary.',
-                        style: TextStyle(fontSize: 12, color: AppTheme.accentAmber),
+              ),
+            ),
+          ],
+          const SizedBox(height: 14),
+          const Text('Beat Energy', style: AppTheme.caption),
+          const SizedBox(height: 8),
+          InsetBox(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+            child: SizedBox(
+              height: 54,
+              width: double.infinity,
+              child: CustomPaint(
+                painter: _MinimalEnergyPainter(bars: result.energyBars),
+              ),
+            ),
+          ),
+          const SizedBox(height: AppTheme.elementGap),
+          Row(
+            children: [
+              _RatioButton(
+                label: '÷2',
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  setState(() => _adjustedBpm = (bpm / 2).clamp(30.0, 300.0));
+                },
+              ),
+              const SizedBox(width: AppTheme.gridGap),
+              _RatioButton(
+                label: '×2',
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  setState(() => _adjustedBpm = (bpm * 2).clamp(30.0, 300.0));
+                },
+              ),
+              const SizedBox(width: AppTheme.gridGap),
+              Expanded(
+                child: SizedBox(
+                  height: AppTheme.controlHeight,
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppTheme.textPrimary,
+                      foregroundColor: AppTheme.bgScaffold,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppTheme.radiusControl),
                       ),
                     ),
-                  ],
+                    onPressed: _sendToLab,
+                    child: const Text(
+                      'Send to Lab',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
                 ),
               ),
             ],
-            const SizedBox(height: 14),
-            const Text(
-              'Beat Energy Overview',
-              style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted, fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 6),
-            SizedBox(
-              height: 56,
-              width: double.infinity,
-              child: CustomPaint(
-                painter: _EnergyBarsPainter(bars: result.energyBars),
-              ),
-            ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                OutlinedButton(
-                  onPressed: () => setState(() => _adjustedBpm = (bpm / 2).clamp(30.0, 300.0)),
-                  child: const Text('÷2'),
-                ),
-                const SizedBox(width: 8),
-                OutlinedButton(
-                  onPressed: () => setState(() => _adjustedBpm = (bpm * 2).clamp(30.0, 300.0)),
-                  child: const Text('×2'),
-                ),
-                const Spacer(),
-                FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppTheme.accentCyan,
-                    foregroundColor: const Color(0xFF001A1F),
-                  ),
-                  onPressed: _sendToLab,
-                  icon: const Icon(Icons.send_rounded, size: 16),
-                  label: const Text('Send to Lab', style: TextStyle(fontWeight: FontWeight.w800)),
-                ),
-              ],
-            ),
-          ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SpecCell extends StatelessWidget {
+  const _SpecCell(this.label, this.value);
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return InsetBox(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+      borderRadius: 12,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: AppTheme.caption.copyWith(fontSize: 10)),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTheme.monoReadout.copyWith(fontSize: 12),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RatioButton extends StatelessWidget {
+  const _RatioButton({required this.label, required this.onTap});
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppTheme.bgElevated,
+      borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+        onTap: onTap,
+        child: Container(
+          width: AppTheme.controlHeight,
+          height: AppTheme.controlHeight,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+            border: Border.all(color: AppTheme.border),
+          ),
+          child: Center(
+            child: Text(label, style: AppTheme.monoReadout.copyWith(fontSize: 14)),
+          ),
         ),
       ),
     );
   }
 }
 
-class _MetaItem extends StatelessWidget {
-  const _MetaItem(this.text);
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: AppTheme.monoReadout.copyWith(fontSize: 11, color: AppTheme.textSecondary),
-    );
-  }
-}
-
-class _EnergyBarsPainter extends CustomPainter {
-  const _EnergyBarsPainter({required this.bars});
+class _MinimalEnergyPainter extends CustomPainter {
+  const _MinimalEnergyPainter({required this.bars});
   final List<double> bars;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (bars.isEmpty) return;
 
+    final midY = size.height / 2;
     final barCount = bars.length;
     final slotWidth = size.width / barCount;
-    final barWidth = (slotWidth * 0.62).clamp(1.5, 6.0);
+    final barWidth = (slotWidth * 0.56).clamp(1.5, 5.0);
     final paint = Paint()..style = PaintingStyle.fill;
 
     for (var i = 0; i < barCount; i++) {
-      final norm = bars[i].clamp(0.05, 1.0);
-      final h = norm * size.height;
+      final norm = bars[i].clamp(0.08, 1.0);
+      final h = norm * (size.height * 0.9);
       final x = i * slotWidth + (slotWidth - barWidth) / 2;
-      final y = (size.height - h) / 2;
+      final y = midY - h / 2;
 
       paint.color = Color.lerp(
-        AppTheme.accentCyan.withValues(alpha: 0.45),
-        AppTheme.accentCyan,
+        AppTheme.textMuted,
+        AppTheme.textPrimary,
         norm,
       )!;
 
@@ -645,7 +783,7 @@ class _EnergyBarsPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _EnergyBarsPainter oldDelegate) {
+  bool shouldRepaint(covariant _MinimalEnergyPainter oldDelegate) {
     return oldDelegate.bars != bars;
   }
 }

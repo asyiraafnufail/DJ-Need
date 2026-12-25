@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/state/app_providers.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/studio_components.dart';
 import '../../harmonic_lab/domain/camelot_math.dart';
 import '../data/vault_repository.dart';
 import '../domain/json_backup_service.dart';
@@ -34,7 +36,7 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
       await JsonBackupService.exportAndShare(pairs);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Exported ${pairs.length} mashup pair(s) to JSON.')),
+          SnackBar(content: Text('Exported ${pairs.length} pair(s) to JSON.')),
         );
       }
     } catch (e) {
@@ -54,7 +56,7 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
       await ref.read(vaultRepositoryProvider).mergePairs(imported);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Imported ${imported.length} mashup pair(s).')),
+          SnackBar(content: Text('Imported ${imported.length} pair(s).')),
         );
       }
     } catch (e) {
@@ -67,12 +69,13 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
   }
 
   Future<void> _openPairEditor({MashupPair? existing}) async {
+    HapticFeedback.selectionClick();
     final result = await showModalBottomSheet<MashupPair>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppTheme.bgSurface,
+      backgroundColor: AppTheme.bgCard,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) => _PairEditorSheet(existing: existing),
     );
@@ -85,20 +88,27 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppTheme.bgCard,
-        title: const Text('Delete Mashup Pair?'),
+        title: const Text(
+          'Delete pair?',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        ),
         content: Text(
-          'Remove "${pair.trackATitle} × ${pair.trackBTitle}" from your local Vault?',
+          'Remove "${pair.trackATitle} × ${pair.trackBTitle}" from Vault?',
+          style: const TextStyle(color: AppTheme.textSecondary),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: const Text('Cancel', style: TextStyle(color: AppTheme.textSecondary)),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppTheme.accentCoral),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppTheme.accentDanger,
+              foregroundColor: AppTheme.textPrimary,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
+            child: const Text('Delete', style: TextStyle(fontWeight: FontWeight.w600)),
           ),
         ],
       ),
@@ -108,168 +118,231 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
     }
   }
 
+  Future<void> _pickKeyFilter() async {
+    final current = _keyFilter != null ? CamelotMath.fromCamelot(_keyFilter!) : null;
+    final selected = await showCamelotKeyPicker(
+      context,
+      initialKey: current,
+      title: 'Filter by Key',
+    );
+    if (selected != null) {
+      setState(() => _keyFilter = selected.camelot);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final pairsAsync = ref.watch(mashupPairsStreamProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('DJNeed · Vault'),
-        actions: [
-          IconButton(
-            tooltip: 'Import JSON backup',
-            onPressed: _importBackup,
-            icon: const Icon(Icons.file_upload_outlined),
-          ),
-          IconButton(
-            tooltip: 'Export JSON backup',
-            onPressed: _exportBackup,
-            icon: const Icon(Icons.file_download_outlined),
-          ),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: AppTheme.accentCyan,
-        foregroundColor: const Color(0xFF001A1F),
-        onPressed: () => _openPairEditor(),
-        icon: const Icon(Icons.add_rounded),
-        label: const Text('New Pair', style: TextStyle(fontWeight: FontWeight.w700)),
-      ),
-      body: Column(
+      backgroundColor: Colors.transparent,
+      body: Stack(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: Column(
-              children: [
-                TextField(
-                  controller: _searchController,
-                  decoration: InputDecoration(
-                    hintText: 'Search track title, key, or notes...',
-                    prefixIcon: const Icon(Icons.search_rounded, size: 20),
-                    suffixIcon: _searchQuery.isEmpty
-                        ? null
-                        : IconButton(
-                            onPressed: () {
-                              _searchController.clear();
-                              setState(() => _searchQuery = '');
-                            },
-                            icon: const Icon(Icons.close_rounded, size: 18),
-                          ),
+          Column(
+            children: [
+              MinimalHeader(
+                title: 'Vault',
+                actions: [
+                  MinimalIconButton(
+                    icon: Icons.file_upload_outlined,
+                    tooltip: 'Import JSON',
+                    onTap: _importBackup,
                   ),
-                  onChanged: (value) => setState(() => _searchQuery = value),
-                ),
-                const SizedBox(height: 10),
-                SizedBox(
-                  height: 36,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    children: [
-                      for (final preset in _BpmFilterPreset.values) ...[
-                        ChoiceChip(
-                          label: Text(preset.label),
-                          selected: _bpmPreset == preset,
-                          onSelected: (_) => setState(() => _bpmPreset = preset),
-                        ),
-                        const SizedBox(width: 8),
-                      ],
-                      if (_keyFilter != null)
-                        InputChip(
-                          label: Text('Key: $_keyFilter'),
-                          selected: true,
-                          onDeleted: () => setState(() => _keyFilter = null),
-                        )
-                      else
-                        ActionChip(
-                          avatar: const Icon(Icons.music_note_rounded, size: 15),
-                          label: const Text('Filter Key'),
-                          onPressed: _pickKeyFilter,
-                        ),
-                    ],
+                  const SizedBox(width: 8),
+                  MinimalIconButton(
+                    icon: Icons.file_download_outlined,
+                    tooltip: 'Export JSON',
+                    onTap: _exportBackup,
                   ),
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: pairsAsync.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, _) => Center(
-                child: Text('Error loading vault: $err'),
+                ],
               ),
-              data: (allPairs) {
-                final filtered = VaultRepository.filterPairs(
-                  allPairs,
-                  query: _searchQuery,
-                  keyFilter: _keyFilter,
-                  minBpm: _bpmPreset.minBpm,
-                  maxBpm: _bpmPreset.maxBpm,
-                );
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppTheme.pagePadding,
+                  4,
+                  AppTheme.pagePadding,
+                  AppTheme.elementGap,
+                ),
+                child: Column(
+                  children: [
+                    TextField(
+                      controller: _searchController,
+                      decoration: InputDecoration(
+                        hintText: 'Search tracks, keys, or notes',
+                        prefixIcon: const Icon(
+                          Icons.search_rounded,
+                          size: 19,
+                          color: AppTheme.textMuted,
+                        ),
+                        suffixIcon: _searchQuery.isEmpty
+                            ? null
+                            : IconButton(
+                                onPressed: () {
+                                  _searchController.clear();
+                                  setState(() => _searchQuery = '');
+                                },
+                                icon: const Icon(Icons.close_rounded, size: 18),
+                              ),
+                      ),
+                      onChanged: (value) => setState(() => _searchQuery = value),
+                    ),
+                    const SizedBox(height: AppTheme.gridGap),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: PillSegmentedControl<_BpmFilterPreset>(
+                            values: _BpmFilterPreset.values,
+                            selected: _bpmPreset,
+                            labelBuilder: (p) => p.label,
+                            onSelected: (p) => setState(() => _bpmPreset = p),
+                          ),
+                        ),
+                        const SizedBox(width: AppTheme.gridGap),
+                        _KeyFilterButton(
+                          keyFilter: _keyFilter,
+                          onTap: () {
+                            if (_keyFilter != null) {
+                              setState(() => _keyFilter = null);
+                            } else {
+                              _pickKeyFilter();
+                            }
+                          },
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: pairsAsync.when(
+                  loading: () => const Center(child: CircularProgressIndicator()),
+                  error: (err, _) => Center(child: Text('Error loading vault: $err')),
+                  data: (allPairs) {
+                    final filtered = VaultRepository.filterPairs(
+                      allPairs,
+                      query: _searchQuery,
+                      keyFilter: _keyFilter,
+                      minBpm: _bpmPreset.minBpm,
+                      maxBpm: _bpmPreset.maxBpm,
+                    );
 
-                if (allPairs.isEmpty) {
-                  return const _EmptyVaultState(
-                    title: 'Vault is Empty',
-                    subtitle: 'Save mashup pairs with target BPM, pitch shift, and transition notes.',
-                  );
-                }
-                if (filtered.isEmpty) {
-                  return const _EmptyVaultState(
-                    title: 'No Matching Pairs',
-                    subtitle: 'Try adjusting your search query, key, or BPM filter.',
-                  );
-                }
+                    if (allPairs.isEmpty) {
+                      return _EmptyVaultState(
+                        title: 'No pairs saved',
+                        subtitle:
+                            'Save Track A and Track B pairs with target BPM, pitch shift, and transition notes.',
+                        onAction: () => _openPairEditor(),
+                      );
+                    }
+                    if (filtered.isEmpty) {
+                      return const _EmptyVaultState(
+                        title: 'No matches',
+                        subtitle: 'Try adjusting your search or filter.',
+                      );
+                    }
 
-                return ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 96),
-                  itemCount: filtered.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 12),
-                  itemBuilder: (context, index) {
-                    final pair = filtered[index];
-                    return _MashupPairCard(
-                      pair: pair,
-                      onEdit: () => _openPairEditor(existing: pair),
-                      onDelete: () => _confirmDelete(pair),
+                    return ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppTheme.pagePadding,
+                        2,
+                        AppTheme.pagePadding,
+                        152,
+                      ),
+                      itemCount: filtered.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: AppTheme.sectionGap),
+                      itemBuilder: (context, index) {
+                        final pair = filtered[index];
+                        return _MashupPairCard(
+                          pair: pair,
+                          onEdit: () => _openPairEditor(existing: pair),
+                          onDelete: () => _confirmDelete(pair),
+                        );
+                      },
                     );
                   },
-                );
-              },
-            ),
+                ),
+              ),
+            ],
           ),
+          if (pairsAsync.valueOrNull?.isNotEmpty == true)
+            Positioned(
+              right: AppTheme.pagePadding,
+              bottom: 0,
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 80),
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppTheme.textPrimary,
+                      foregroundColor: AppTheme.bgScaffold,
+                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+                      ),
+                    ),
+                    onPressed: () => _openPairEditor(),
+                    icon: const Icon(Icons.add_rounded, size: 19),
+                    label: const Text(
+                      'New Pair',
+                      style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
+                    ),
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );
   }
+}
 
-  Future<void> _pickKeyFilter() async {
-    final selected = await showDialog<String>(
-      context: context,
-      builder: (ctx) => SimpleDialog(
-        backgroundColor: AppTheme.bgCard,
-        title: const Text('Filter by Camelot Key'),
-        children: [
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            alignment: WrapAlignment.center,
-            children: CamelotMath.allKeys
-                .map(
-                  (k) => ActionChip(
-                    label: Text(k.camelot),
-                    onPressed: () => Navigator.pop(ctx, k.camelot),
-                  ),
-                )
-                .toList(),
+class _KeyFilterButton extends StatelessWidget {
+  const _KeyFilterButton({
+    required this.keyFilter,
+    required this.onTap,
+  });
+
+  final String? keyFilter;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final isActive = keyFilter != null;
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {
+        HapticFeedback.selectionClick();
+        onTap();
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        height: 43,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: isActive ? AppTheme.bgPillActive : AppTheme.bgElevated,
+          borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+          border: Border.all(
+            color: isActive ? AppTheme.textSecondary : AppTheme.border,
           ),
-        ],
+        ),
+        child: Text(
+          isActive ? '$keyFilter ×' : 'Key',
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
+            color: isActive ? AppTheme.textPrimary : AppTheme.textSecondary,
+          ),
+        ),
       ),
     );
-    if (selected != null) {
-      setState(() => _keyFilter = selected);
-    }
   }
 }
 
 enum _BpmFilterPreset {
-  all('All BPM', null, null),
+  all('All', null, null),
   slow('68–109', 68, 109.99),
   house('110–132', 110, 132.99),
   fast('133+', 133, null);
@@ -281,27 +354,71 @@ enum _BpmFilterPreset {
 }
 
 class _EmptyVaultState extends StatelessWidget {
-  const _EmptyVaultState({required this.title, required this.subtitle});
+  const _EmptyVaultState({
+    required this.title,
+    required this.subtitle,
+    this.onAction,
+  });
+
   final String title;
   final String subtitle;
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 110),
+      child: SurfaceCard(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.inventory_2_outlined, size: 46, color: AppTheme.textMuted),
-            const SizedBox(height: 12),
-            Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: AppTheme.bgElevated,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: const Icon(
+                Icons.layers_rounded,
+                size: 26,
+                color: AppTheme.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              title,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+            ),
             const SizedBox(height: 6),
             Text(
               subtitle,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: AppTheme.textSecondary, fontSize: 13),
+              style: const TextStyle(
+                color: AppTheme.textSecondary,
+                fontSize: 13,
+                height: 1.4,
+              ),
             ),
+            if (onAction != null) ...[
+              const SizedBox(height: 18),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppTheme.textPrimary,
+                  foregroundColor: AppTheme.bgScaffold,
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                onPressed: onAction,
+                child: const Text(
+                  'Add Pair',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -323,110 +440,107 @@ class _MashupPairCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final shiftSign = pair.pitchShiftSemitones > 0 ? '+' : '';
-    final shiftText =
-        '$shiftSign${pair.pitchShiftSemitones.toStringAsFixed(0)} st ($shiftSign${pair.pitchShiftCents.toStringAsFixed(0)} ¢)';
+    final shiftLabel =
+        '$shiftSign${pair.pitchShiftSemitones.toStringAsFixed(0)} st ($shiftSign${pair.pitchShiftCents.toStringAsFixed(0)}¢)';
 
-    return Card(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: onEdit,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          pair.trackATitle,
-                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5),
+    return InkWell(
+      borderRadius: BorderRadius.circular(20),
+      onTap: onEdit,
+      child: SurfaceCard(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        pair.trackATitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${pair.trackAKey} · ${pair.trackABpm.toStringAsFixed(1)} BPM',
+                        style: AppTheme.monoReadout.copyWith(
+                          fontSize: 12,
+                          color: AppTheme.textSecondary,
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          '${pair.trackAKey} · ${pair.trackABpm.toStringAsFixed(1)} BPM',
-                          style: AppTheme.monoReadout.copyWith(
-                            fontSize: 11.5,
-                            color: AppTheme.accentCyan,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          pair.trackBTitle,
-                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          '${pair.trackBKey} · ${pair.trackBBpm.toStringAsFixed(1)} BPM',
-                          style: AppTheme.monoReadout.copyWith(
-                            fontSize: 11.5,
-                            color: AppTheme.accentViolet,
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                  IconButton(
-                    tooltip: 'Delete pair',
-                    onPressed: onDelete,
-                    icon: const Icon(Icons.delete_outline_rounded, color: AppTheme.textMuted, size: 20),
+                ),
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  tooltip: 'Delete pair',
+                  onPressed: onDelete,
+                  icon: const Icon(
+                    Icons.delete_outline_rounded,
+                    color: AppTheme.textMuted,
+                    size: 19,
                   ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Wrap(
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            InsetBox(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              borderRadius: 12,
+              child: Wrap(
                 spacing: 8,
                 runSpacing: 6,
                 children: [
                   if (pair.targetBpm != null)
-                    _TagChip(
+                    MinimalTag(
                       label: 'Target ${pair.targetBpm!.toStringAsFixed(1)} BPM',
-                      color: AppTheme.accentEmerald,
+                      color: AppTheme.accentSage,
                     ),
-                  _TagChip(
-                    label: 'Shift $shiftText',
-                    color: AppTheme.accentAmber,
+                  MinimalTag(
+                    label: 'Shift $shiftLabel',
+                    color: AppTheme.accentSand,
                   ),
                 ],
               ),
-              if (pair.notes.trim().isNotEmpty) ...[
-                const SizedBox(height: 10),
-                const Divider(),
-                const SizedBox(height: 8),
+            ),
+            const SizedBox(height: 10),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 Text(
-                  pair.notes,
-                  style: const TextStyle(fontSize: 12.5, color: AppTheme.textSecondary, height: 1.35),
+                  pair.trackBTitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${pair.trackBKey} · ${pair.trackBBpm.toStringAsFixed(1)} BPM',
+                  style: AppTheme.monoReadout.copyWith(
+                    fontSize: 12,
+                    color: AppTheme.textSecondary,
+                  ),
                 ),
               ],
+            ),
+            if (pair.notes.trim().isNotEmpty) ...[
+              const SizedBox(height: 12),
+              const Divider(),
+              const SizedBox(height: 10),
+              Text(
+                pair.notes,
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  color: AppTheme.textSecondary,
+                  height: 1.4,
+                ),
+              ),
             ],
-          ),
+          ],
         ),
-      ),
-    );
-  }
-}
-
-class _TagChip extends StatelessWidget {
-  const _TagChip({required this.label, required this.color});
-  final String label;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: color.withValues(alpha: 0.45)),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color),
       ),
     );
   }
@@ -509,7 +623,12 @@ class _PairEditorSheetState extends State<_PairEditorSheet> {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + bottomInset),
+      padding: EdgeInsets.fromLTRB(
+        AppTheme.pagePadding,
+        12,
+        AppTheme.pagePadding,
+        16 + bottomInset,
+      ),
       child: Form(
         key: _formKey,
         child: SingleChildScrollView(
@@ -517,121 +636,147 @@ class _PairEditorSheetState extends State<_PairEditorSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                widget.existing == null ? 'New Mashup Pair' : 'Edit Mashup Pair',
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+              Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppTheme.border,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
               ),
               const SizedBox(height: 14),
+              Center(
+                child: Text(
+                  widget.existing == null ? 'New Pair' : 'Edit Pair',
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                ),
+              ),
+              const SizedBox(height: 16),
               TextFormField(
                 controller: _aTitle,
                 decoration: const InputDecoration(labelText: 'Track A Title'),
                 validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: AppTheme.gridGap),
               Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Expanded(
-                    child: DropdownButtonFormField<MusicalKey>(
-                      initialValue: _aKey,
-                      decoration: const InputDecoration(labelText: 'Key A'),
-                      dropdownColor: AppTheme.bgElevated,
-                      items: CamelotMath.allKeys
-                          .map((k) => DropdownMenuItem(value: k, child: Text(k.displayLabel)))
-                          .toList(),
-                      onChanged: (k) {
-                        if (k != null) setState(() => _aKey = k);
-                      },
+                    flex: 5,
+                    child: MinimalKeyButton(
+                      label: 'Key A',
+                      selectedKey: _aKey,
+                      onSelected: (k) => setState(() => _aKey = k),
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: AppTheme.gridGap),
                   Expanded(
-                    child: TextFormField(
-                      controller: _aBpm,
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      decoration: const InputDecoration(labelText: 'Track A BPM'),
-                      validator: (v) => double.tryParse(v ?? '') == null ? 'Invalid' : null,
+                    flex: 4,
+                    child: SizedBox(
+                      height: AppTheme.keyButtonHeight,
+                      child: TextFormField(
+                        controller: _aBpm,
+                        expands: true,
+                        maxLines: null,
+                        textAlignVertical: TextAlignVertical.center,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        style: AppTheme.monoReadout.copyWith(fontSize: 16),
+                        decoration: const InputDecoration(labelText: 'BPM A'),
+                        validator: (v) => double.tryParse(v ?? '') == null ? 'Invalid' : null,
+                      ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: AppTheme.elementGap),
               TextFormField(
                 controller: _bTitle,
                 decoration: const InputDecoration(labelText: 'Track B Title'),
                 validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: AppTheme.gridGap),
               Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Expanded(
-                    child: DropdownButtonFormField<MusicalKey>(
-                      initialValue: _bKey,
-                      decoration: const InputDecoration(labelText: 'Key B'),
-                      dropdownColor: AppTheme.bgElevated,
-                      items: CamelotMath.allKeys
-                          .map((k) => DropdownMenuItem(value: k, child: Text(k.displayLabel)))
-                          .toList(),
-                      onChanged: (k) {
-                        if (k != null) setState(() => _bKey = k);
-                      },
+                    flex: 5,
+                    child: MinimalKeyButton(
+                      label: 'Key B',
+                      selectedKey: _bKey,
+                      onSelected: (k) => setState(() => _bKey = k),
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: AppTheme.gridGap),
                   Expanded(
-                    child: TextFormField(
-                      controller: _bBpm,
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      decoration: const InputDecoration(labelText: 'Track B BPM'),
-                      validator: (v) => double.tryParse(v ?? '') == null ? 'Invalid' : null,
+                    flex: 4,
+                    child: SizedBox(
+                      height: AppTheme.keyButtonHeight,
+                      child: TextFormField(
+                        controller: _bBpm,
+                        expands: true,
+                        maxLines: null,
+                        textAlignVertical: TextAlignVertical.center,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        style: AppTheme.monoReadout.copyWith(fontSize: 16),
+                        decoration: const InputDecoration(labelText: 'BPM B'),
+                        validator: (v) => double.tryParse(v ?? '') == null ? 'Invalid' : null,
+                      ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppTheme.elementGap),
               Row(
                 children: [
                   Expanded(
                     child: TextFormField(
                       controller: _targetBpm,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      decoration: const InputDecoration(
-                        labelText: 'Target BPM (optional)',
-                      ),
+                      style: AppTheme.monoReadout.copyWith(fontSize: 15),
+                      decoration: const InputDecoration(labelText: 'Target BPM (optional)'),
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: AppTheme.bgElevated,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: AppTheme.border),
-                    ),
+                  const SizedBox(width: AppTheme.gridGap),
+                  InsetBox(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                     child: Text(
-                      '${shift.formattedSemitones} (${shift.formattedCents})',
-                      style: AppTheme.monoReadout.copyWith(fontSize: 12, color: AppTheme.accentAmber),
+                      '${shift.formattedSemitones} · ${shift.formattedCents}',
+                      style: AppTheme.monoReadout.copyWith(
+                        fontSize: 12.5,
+                        color: AppTheme.accentSand,
+                      ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppTheme.elementGap),
               TextFormField(
                 controller: _notes,
                 maxLines: 3,
                 decoration: const InputDecoration(
-                  labelText: 'Transition Notes / Timestamps',
-                  hintText: 'e.g. Swap bass at 01:45, loop vocal 02:10',
+                  labelText: 'Transition Notes',
+                  hintText: 'Swap bass at 01:45, loop vocal 02:10',
                 ),
               ),
               const SizedBox(height: 16),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppTheme.accentCyan,
-                  foregroundColor: const Color(0xFF001A1F),
-                  padding: const EdgeInsets.symmetric(vertical: 14),
+              SizedBox(
+                height: AppTheme.controlHeight,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppTheme.textPrimary,
+                    foregroundColor: AppTheme.bgScaffold,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+                    ),
+                  ),
+                  onPressed: _save,
+                  child: const Text(
+                    'Save Pair',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
                 ),
-                onPressed: _save,
-                child: const Text('Save Mashup Pair', style: TextStyle(fontWeight: FontWeight.w800)),
               ),
             ],
           ),

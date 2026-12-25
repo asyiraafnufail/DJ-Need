@@ -1,32 +1,70 @@
 import 'package:flutter/material.dart';
 
-/// Dark-mode studio minimalist theme designed for low-light booth readability.
+/// Minimalist, modern, flat matte charcoal theme for DJNeed.
+/// Desaturated palette — zero neon colors, zero glows, zero visual noise.
 abstract final class AppTheme {
-  static const Color bgScaffold = Color(0xFF0B0D10);
-  static const Color bgSurface = Color(0xFF141820);
-  static const Color bgCard = Color(0xFF181D27);
-  static const Color bgElevated = Color(0xFF1F2633);
-  static const Color border = Color(0xFF283040);
+  static const Color bgScaffold = Color(0xFF0E1013);
+  static const Color bgSurface = Color(0xFF13161B);
+  static const Color bgCard = Color(0xFF16191F);
+  static const Color bgElevated = Color(0xFF1E222A);
+  static const Color bgPillActive = Color(0xFF2B313D);
+  static const Color border = Color(0xFF272C36);
+  static const Color borderSubtle = Color(0xFF222730);
 
-  static const Color accentCyan = Color(0xFF00E5FF);
-  static const Color accentAmber = Color(0xFFFFB300);
-  static const Color accentEmerald = Color(0xFF00E676);
-  static const Color accentCoral = Color(0xFFFF5252);
-  static const Color accentViolet = Color(0xFF9E7BFF);
+  // Shared geometry tokens for strict 4px symmetry & concentric rounding.
+  static const double pagePadding = 16.0;
+  static const double sectionGap = 14.0;
+  static const double elementGap = 12.0;
+  static const double gridGap = 10.0;
+  static const double cardPadding = 16.0;
+  static const double radiusCard = 20.0;
+  static const double radiusControl = 12.0;
+  static const double radiusInnerPill = 8.0; // concentric inside radiusControl (12 - 4)
+  static const double radiusPill = 999.0;
+  static const double controlHeight = 48.0;
+  static const double keyButtonHeight = 58.0;
 
-  static const Color textPrimary = Color(0xFFF1F5F9);
-  static const Color textSecondary = Color(0xFF94A3B8);
-  static const Color textMuted = Color(0xFF64748B);
+  // Restrained, desaturated functional colors.
+  static const Color accentPrimary = Color(0xFFF2F4F8);
+  static const Color accentSlate = Color(0xFF6E8EAE);
+  static const Color accentSage = Color(0xFF5C9E7E);
+  static const Color accentSand = Color(0xFFC49A5C);
+  static const Color accentMutedViolet = Color(0xFF848BB2);
+  static const Color accentDanger = Color(0xFFC46565);
+
+  static const Color textPrimary = Color(0xFFF2F4F8);
+  static const Color textSecondary = Color(0xFF9AA2B1);
+  static const Color textMuted = Color(0xFF636B7A);
+
+  static const TextStyle monoReadout = TextStyle(
+    fontFamily: 'monospace',
+    fontWeight: FontWeight.w600,
+    color: textPrimary,
+    fontFeatures: [FontFeature.tabularFigures()],
+  );
+
+  static const TextStyle sectionTitle = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w600,
+    color: textPrimary,
+    letterSpacing: 0.1,
+  );
+
+  static const TextStyle caption = TextStyle(
+    fontSize: 11.5,
+    fontWeight: FontWeight.w500,
+    color: textMuted,
+  );
 
   static ThemeData get dark {
-    final colorScheme = const ColorScheme.dark(
+    const colorScheme = ColorScheme.dark(
       brightness: Brightness.dark,
-      primary: accentCyan,
-      onPrimary: Color(0xFF001A1F),
-      secondary: accentAmber,
-      onSecondary: Color(0xFF1A1200),
-      error: accentCoral,
-      onError: Colors.white,
+      primary: accentPrimary,
+      onPrimary: bgScaffold,
+      secondary: accentSlate,
+      onSecondary: bgScaffold,
+      error: accentDanger,
+      onError: textPrimary,
       surface: bgSurface,
       onSurface: textPrimary,
       outline: border,
@@ -37,98 +75,62 @@ abstract final class AppTheme {
       brightness: Brightness.dark,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: bgScaffold,
-      appBarTheme: const AppBarTheme(
-        backgroundColor: bgScaffold,
-        foregroundColor: textPrimary,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        centerTitle: false,
-        titleTextStyle: TextStyle(
-          color: textPrimary,
-          fontSize: 20,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.4,
-        ),
-      ),
+      splashColor: Colors.white.withValues(alpha: 0.05),
+      highlightColor: Colors.white.withValues(alpha: 0.03),
       cardTheme: CardThemeData(
         color: bgCard,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(20),
           side: const BorderSide(color: border, width: 1),
         ),
-      ),
-      navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: bgSurface,
-        indicatorColor: accentCyan.withValues(alpha: 0.16),
-        surfaceTintColor: Colors.transparent,
-        height: 68,
-        labelTextStyle: WidgetStateProperty.resolveWith((states) {
-          final selected = states.contains(WidgetState.selected);
-          return TextStyle(
-            fontSize: 12,
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected ? accentCyan : textSecondary,
-          );
-        }),
-        iconTheme: WidgetStateProperty.resolveWith((states) {
-          final selected = states.contains(WidgetState.selected);
-          return IconThemeData(
-            color: selected ? accentCyan : textSecondary,
-            size: 24,
-          );
-        }),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: bgElevated,
         isDense: true,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(radiusControl),
           borderSide: const BorderSide(color: border),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(radiusControl),
           borderSide: const BorderSide(color: border),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: accentCyan, width: 1.5),
+          borderRadius: BorderRadius.circular(radiusControl),
+          borderSide: const BorderSide(color: textSecondary, width: 1.2),
         ),
-        labelStyle: const TextStyle(color: textSecondary, fontSize: 13),
+        labelStyle: const TextStyle(
+          color: textSecondary,
+          fontSize: 13,
+          fontWeight: FontWeight.w500,
+        ),
         hintStyle: const TextStyle(color: textMuted, fontSize: 13),
-      ),
-      chipTheme: ChipThemeData(
-        backgroundColor: bgElevated,
-        selectedColor: accentCyan.withValues(alpha: 0.2),
-        side: const BorderSide(color: border),
-        labelStyle: const TextStyle(color: textPrimary, fontSize: 12),
-        secondaryLabelStyle: const TextStyle(
-          color: accentCyan,
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-        ),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
       dividerTheme: const DividerThemeData(color: border, thickness: 1, space: 1),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: bgElevated,
-        contentTextStyle: const TextStyle(color: textPrimary),
+        backgroundColor: bgPillActive,
+        contentTextStyle: const TextStyle(
+          color: textPrimary,
+          fontWeight: FontWeight.w500,
+          fontSize: 13,
+        ),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(14),
           side: const BorderSide(color: border),
         ),
         behavior: SnackBarBehavior.floating,
       ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: bgCard,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: const BorderSide(color: border),
+        ),
+      ),
     );
   }
-
-  static const TextStyle monoReadout = TextStyle(
-    fontFamily: 'monospace',
-    fontWeight: FontWeight.w700,
-    color: textPrimary,
-    fontFeatures: [FontFeature.tabularFigures()],
-  );
 }

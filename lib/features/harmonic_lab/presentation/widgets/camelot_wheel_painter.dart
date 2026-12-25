@@ -5,10 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../domain/camelot_math.dart';
 
-/// Interactive 24-segment Camelot Wheel rendered with [CustomPainter].
-///
-/// Outer ring: Major (`1B`–`12B`).
-/// Inner ring: Minor (`1A`–`12A`).
+/// Clean, flat, matte Camelot Wheel with restrained non-neon harmonic highlights.
 class CamelotWheelPainter extends CustomPainter {
   CamelotWheelPainter({required this.selectedKey})
       : _matches = CamelotMath.getHarmonicMatches(selectedKey);
@@ -18,8 +15,8 @@ class CamelotWheelPainter extends CustomPainter {
 
   static const int _sectors = 12;
   static const double _sectorSweep = (2 * math.pi) / _sectors;
-  static const double _innerHoleRatio = 0.28;
-  static const double _ringSplitRatio = 0.64;
+  static const double _innerHoleRatio = 0.29;
+  static const double _ringSplitRatio = 0.635;
   static const double _outerRadiusRatio = 0.96;
 
   static MusicalKey? keyAtPosition(Offset localPosition, Size size) {
@@ -34,7 +31,6 @@ class CamelotWheelPainter extends CustomPainter {
       return null;
     }
 
-    // 12 o'clock is -pi/2; sector 1 starts centered at 12 o'clock.
     var angle = math.atan2(dy, dx) + math.pi / 2 + _sectorSweep / 2;
     if (angle < 0) angle += 2 * math.pi;
     if (angle >= 2 * math.pi) angle -= 2 * math.pi;
@@ -55,17 +51,17 @@ class CamelotWheelPainter extends CustomPainter {
   Color _fillColor(MusicalKey key, HarmonicRelation? relation) {
     switch (relation) {
       case HarmonicRelation.sameKey:
-        return AppTheme.accentCyan;
+        return AppTheme.textPrimary;
       case HarmonicRelation.energyUp:
-        return AppTheme.accentEmerald.withValues(alpha: 0.85);
+        return AppTheme.accentSage;
       case HarmonicRelation.energyDown:
-        return AppTheme.accentAmber.withValues(alpha: 0.85);
+        return AppTheme.accentSand;
       case HarmonicRelation.relative:
-        return AppTheme.accentViolet.withValues(alpha: 0.85);
+        return AppTheme.accentMutedViolet;
       case null:
         return key.isMinor
-            ? const Color(0xFF151A24)
-            : const Color(0xFF1C2330);
+            ? const Color(0xFF1A1E26)
+            : const Color(0xFF212630);
     }
   }
 
@@ -77,17 +73,10 @@ class CamelotWheelPainter extends CustomPainter {
     final rMid = maxR * _ringSplitRatio;
     final rOuter = maxR * _outerRadiusRatio;
 
-    final borderPaint = Paint()
-      ..color = AppTheme.bgScaffold
+    final gapPaint = Paint()
+      ..color = AppTheme.bgCard
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.0;
-
-    final glowPaint = Paint()
-      ..color = AppTheme.accentCyan.withValues(alpha: 0.25)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
-
-    // Subtle outer glow ring
-    canvas.drawCircle(center, rOuter + 1, glowPaint);
+      ..strokeWidth = 2.4;
 
     for (var i = 0; i < _sectors; i++) {
       final startAngle = -math.pi / 2 - _sectorSweep / 2 + i * _sectorSweep;
@@ -114,14 +103,14 @@ class CamelotWheelPainter extends CustomPainter {
           )
           ..close();
 
-        final fillPaint = Paint()
-          ..color = _fillColor(key, relation)
-          ..style = PaintingStyle.fill;
+        canvas.drawPath(
+          path,
+          Paint()
+            ..color = _fillColor(key, relation)
+            ..style = PaintingStyle.fill,
+        );
+        canvas.drawPath(path, gapPaint);
 
-        canvas.drawPath(path, fillPaint);
-        canvas.drawPath(path, borderPaint);
-
-        // Draw Camelot code + standard notation
         final midAngle = startAngle + _sectorSweep / 2;
         final textR = (rIn + rOut) / 2;
         final textPos = Offset(
@@ -129,12 +118,10 @@ class CamelotWheelPainter extends CustomPainter {
           center.dy + textR * math.sin(midAngle),
         );
 
-        final isHighlighted = relation != null;
-        final primaryTextColor = isHighlighted
-            ? const Color(0xFF070A0F)
-            : AppTheme.textPrimary;
-        final subTextColor = isHighlighted
-            ? const Color(0xFF070A0F).withValues(alpha: 0.78)
+        final isLit = relation != null;
+        final titleColor = isLit ? AppTheme.bgScaffold : AppTheme.textPrimary;
+        final subColor = isLit
+            ? AppTheme.bgScaffold.withValues(alpha: 0.72)
             : AppTheme.textMuted;
 
         final painter = TextPainter(
@@ -145,18 +132,19 @@ class CamelotWheelPainter extends CustomPainter {
               TextSpan(
                 text: '${key.camelot}\n',
                 style: TextStyle(
-                  color: primaryTextColor,
-                  fontSize: letter == 'A' ? 11.5 : 12.5,
-                  fontWeight: FontWeight.w800,
+                  fontFamily: 'monospace',
+                  color: titleColor,
+                  fontSize: letter == 'A' ? 11.2 : 12.2,
+                  fontWeight: FontWeight.w700,
                   height: 1.1,
                 ),
               ),
               TextSpan(
                 text: key.standardName,
                 style: TextStyle(
-                  color: subTextColor,
-                  fontSize: letter == 'A' ? 9.0 : 9.5,
-                  fontWeight: FontWeight.w600,
+                  color: subColor,
+                  fontSize: letter == 'A' ? 8.8 : 9.4,
+                  fontWeight: FontWeight.w500,
                   height: 1.15,
                 ),
               ),
@@ -171,14 +159,20 @@ class CamelotWheelPainter extends CustomPainter {
       }
     }
 
-    // Center hub displaying selected key
-    final hubPaint = Paint()..color = AppTheme.bgCard;
-    final hubBorder = Paint()
-      ..color = AppTheme.accentCyan
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2;
-    canvas.drawCircle(center, rHole - 3, hubPaint);
-    canvas.drawCircle(center, rHole - 3, hubBorder);
+    // Minimal flat center hub
+    canvas.drawCircle(
+      center,
+      rHole - 2,
+      Paint()..color = AppTheme.bgCard,
+    );
+    canvas.drawCircle(
+      center,
+      rHole - 2,
+      Paint()
+        ..color = AppTheme.border
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2,
+    );
 
     final hubText = TextPainter(
       textAlign: TextAlign.center,
@@ -188,9 +182,9 @@ class CamelotWheelPainter extends CustomPainter {
           TextSpan(
             text: '${selectedKey.camelot}\n',
             style: const TextStyle(
-              color: AppTheme.accentCyan,
-              fontSize: 22,
-              fontWeight: FontWeight.w800,
+              color: AppTheme.textPrimary,
+              fontSize: 21,
+              fontWeight: FontWeight.w700,
               fontFamily: 'monospace',
               height: 1.1,
             ),
@@ -198,9 +192,9 @@ class CamelotWheelPainter extends CustomPainter {
           TextSpan(
             text: selectedKey.standardName,
             style: const TextStyle(
-              color: AppTheme.textPrimary,
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
+              color: AppTheme.textSecondary,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w500,
               height: 1.25,
             ),
           ),
