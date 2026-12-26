@@ -46,20 +46,20 @@ class _CamelotScreenState extends ConsumerState<CamelotScreen> {
     final proMatches = CamelotMath.getCreativeMatches(_selectedKey);
     final scaleNotes = CamelotMath.getScaleNotes(_selectedKey);
 
+    final topPad = MediaQuery.paddingOf(context).top + MinimalHeader.contentHeight + 4;
+
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: Column(
+      body: Stack(
         children: [
-          const MinimalHeader(title: 'Camelot'),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(
-                AppTheme.pagePadding,
-                4,
-                AppTheme.pagePadding,
-                96,
-              ),
-              children: [
+          ListView(
+            padding: EdgeInsets.fromLTRB(
+              AppTheme.pagePadding,
+              topPad,
+              AppTheme.pagePadding,
+              96,
+            ),
+            children: [
                 SurfaceCard(
                   padding: const EdgeInsets.all(AppTheme.cardPadding),
                   child: Column(
@@ -166,6 +166,11 @@ class _CamelotScreenState extends ConsumerState<CamelotScreen> {
                 ),
               ],
             ),
+          const Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: MinimalHeader(title: 'Camelot'),
           ),
         ],
       ),

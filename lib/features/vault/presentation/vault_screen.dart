@@ -227,30 +227,15 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
   Widget build(BuildContext context) {
     final ideasAsync = ref.watch(trackIdeasStreamProvider);
 
+    final topPad = MediaQuery.paddingOf(context).top + MinimalHeader.contentHeight + 4;
+
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: Stack(
         children: [
           Column(
             children: [
-              MinimalHeader(
-                title: 'Library',
-                actions: [
-                  MinimalIconButton(
-                    icon: Icons.file_upload_outlined,
-                    tooltip: 'Import JSON',
-                    isCircular: true,
-                    onTap: _importBackup,
-                  ),
-                  const SizedBox(width: 6),
-                  MinimalIconButton(
-                    icon: Icons.file_download_outlined,
-                    tooltip: 'Export JSON',
-                    isCircular: true,
-                    onTap: _exportBackup,
-                  ),
-                ],
-              ),
+              SizedBox(height: topPad),
               Padding(
                 padding: const EdgeInsets.fromLTRB(
                   AppTheme.pagePadding,
@@ -361,6 +346,29 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
                 ),
               ),
             ],
+          ),
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: MinimalHeader(
+              title: 'Library',
+              actions: [
+                MinimalIconButton(
+                  icon: Icons.file_upload_outlined,
+                  tooltip: 'Import JSON',
+                  isCircular: true,
+                  onTap: _importBackup,
+                ),
+                const SizedBox(width: 6),
+                MinimalIconButton(
+                  icon: Icons.file_download_outlined,
+                  tooltip: 'Export JSON',
+                  isCircular: true,
+                  onTap: _exportBackup,
+                ),
+              ],
+            ),
           ),
           if (ideasAsync.valueOrNull?.isNotEmpty == true)
             Positioned(

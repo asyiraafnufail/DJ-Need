@@ -16,53 +16,71 @@ class MinimalHeader extends StatelessWidget {
   final String title;
   final List<Widget> actions;
 
+  /// Total vertical footprint below the safe-area top inset (`8 + 52 + 8`).
+  static const double contentHeight = 68.0;
+
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      bottom: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppTheme.pagePadding,
-          8,
-          AppTheme.pagePadding,
-          8,
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          stops: const [0.0, 0.72, 1.0],
+          colors: [
+            AppTheme.bgScaffold,
+            AppTheme.bgScaffold.withValues(alpha: 0.88),
+            AppTheme.bgScaffold.withValues(alpha: 0.0),
+          ],
         ),
-        child: Container(
-          height: 52,
-          padding: const EdgeInsets.symmetric(horizontal: 7),
-          decoration: BoxDecoration(
-            color: AppTheme.bgCard,
-            borderRadius: BorderRadius.circular(AppTheme.radiusPill),
-            border: Border.all(color: AppTheme.border),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.25),
-                blurRadius: 14,
-                offset: const Offset(0, 4),
-              ),
-            ],
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppTheme.pagePadding,
+            8,
+            AppTheme.pagePadding,
+            8,
           ),
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: AppTheme.textPrimary,
-                  letterSpacing: 0.1,
+          child: Container(
+            width: double.infinity,
+            height: 52,
+            padding: const EdgeInsets.symmetric(horizontal: 7),
+            decoration: BoxDecoration(
+              color: AppTheme.bgCard,
+              borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+              border: Border.all(color: AppTheme.border),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.28),
+                  blurRadius: 16,
+                  offset: const Offset(0, 5),
                 ),
-              ),
-              if (actions.isNotEmpty)
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: actions,
+              ],
+            ),
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.textPrimary,
+                    letterSpacing: 0.1,
                   ),
                 ),
-            ],
+                if (actions.isNotEmpty)
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: actions,
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
