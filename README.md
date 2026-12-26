@@ -1,40 +1,85 @@
-# DJNeed — All-in-One DJ & Producer Utility (`v1.0.0`)
+<p align="center">
+  <img src="assets/branding/app_icon.png" width="84" alt="DJNeed App Icon" />
+</p>
 
-**DJNeed** (`com.djneed.app`) is a **100% offline-first, Rp0-cost** Flutter audio utility for DJs and producers featuring full-track low-memory BPM analysis, interactive Camelot Wheel calculations, and local mashup pair management.
+<h1 align="center">DJNeed</h1>
 
-## Features (v1.0.0 MVP)
-- **Lab (Harmonic & Tempo)**
-  - Interactive 24-key Camelot Wheel (`CustomPainter`) highlighting Same Key, `+1`/`-1` Energy Shift, and Relative Major/Minor.
-  - Pitch-Shift Calculator displaying shortest chromatic distance in **semitones** and **cents**.
-  - Tap Tempo pad & Delay/Reverb calculator (`1/4`, `1/8`, `1/8D`, `1/16`, `1/4T` ms).
-- **Inspect (Audio File & Full-Track BPM Analyzer)**
-  - Reads `.mp3`, `.wav`, `.flac`, and `.m4a` metadata, cover art, and quality badge (*Lossless*, *High 320 kbps*, *Compressed*).
-  - On-device native chunked streaming decoder (`MediaExtractor`/`MediaCodec` on Android, sequential `AVAudioFile`/`AVAudioConverter` on iOS) that computes a ~100 Hz low-band onset envelope and discards raw PCM in native (**< ~5 MB** audio RAM).
-  - Dart `Isolate` autocorrelation engine with BPM Range selector (`68–135`, `88–175`, `100–200`, `Auto`), confidence score, tempo drift detection, beat energy bar chart, `÷2`/`×2` quick fix, and **Send to Lab**.
-  - Fast SHA-256 hash cache (`fileSize + 64KB head + 64KB tail`) stored in Drift SQLite (`analysis_cache`).
-- **Vault (Saved Mashup Pairs & Notes)**
-  - Local CRUD for Track A/B pairs with `targetBpm`, pitch shift, and transition notes.
-  - Search & filter by title, notes, Camelot key, and BPM range.
-  - JSON Backup & Restore preserving 100% of fields.
+<p align="center">
+  Minimalist, 100% offline-first DJ companion for harmonic mixing and quick song capture.<br/>
+  <strong>v1.0.0</strong> · Rp0 Permanently · No Login · No Ads · Android & iOS (Sideload Safe)
+</p>
 
-## Native Platform Channels
-- `MethodChannel`: `com.djneed.app/decoder` (`analyzeFile`, `cancelAnalysis`, `readMetadata`)
-- `EventChannel`: `com.djneed.app/decoder_progress` (`{ progress, stage }`)
+---
 
-## Hard Constraints
-- Zero backend, zero login, zero ads, no `INTERNET` permission in `AndroidManifest.xml`.
-- No `ffmpeg_kit_flutter` dependency.
-- iOS deployment target `15.0` with **no App Extensions** (safe for free Apple ID sideloading).
+## Preview
+
+| Camelot (`Safe`) | Camelot (`Pro`) | Library |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/camelot_safe.png" width="240" alt="Camelot Wheel Safe Mode" /> | <img src="docs/screenshots/camelot_pro.png" width="240" alt="Camelot Wheel Pro Mode" /> | <img src="docs/screenshots/library.png" width="240" alt="Offline Song Library" /> |
+
+---
+
+## Features (`v1.0.0`)
+
+### 1. Camelot (Harmonic Wheel & Compatible Keys)
+- **Interactive 24-Key Camelot Wheel** (`CustomPainter`, 60 fps) with minor (`1A–12A`) inner ring and major (`1B–12B`) outer ring.
+- **Smooth Sliding Switch — `Safe` | `Pro`:**
+  - **`Safe`:** Highlights `Selected`, `+1 Energy`, `-1 Energy`, and `Relative Major/Minor` with concise mixing tips.
+  - **`Pro`:** Highlights `+2 Boost` (*peak-hour lift*), `+1 Semitone` (*dramatic lift*), `Parallel Major/Minor` (*same root bass*), and `Mood Shift` (*emotional blend*).
+- **Key Details:** Displays **Camelot + Standard Key**, **Traktor Open Key** (`8A → 1m`, `9A → 2m`, etc.), and all **7 diatonic scale notes**.
+- **Quick Save Shortcut:** 1-tap bookmark button opens **Add Song** with the active Camelot key pre-filled.
+
+### 2. Library (Offline Song Queue)
+- **Fast Capture:** Only **`Song Title`** is required; **`Artist`**, **`Tag`** (`Idea`, `Opener`, `Peak`, `Sample`, `Mashup`), **`Key`**, **`BPM`**, and **`Notes`** are optional.
+- **Checklist Status:** Track songs you heard that haven't been added to your DJ software yet (`All` | `To Add` | `Added`).
+- **Search & Symmetrical Filters:** Search by title, artist, tag, key, or notes; filter by status and tag.
+- **Local JSON Backup & Restore:** Export and import your entire Library to a local `.json` file (preserves 100% of fields).
+
+---
+
+## Tech Stack & Hard Constraints
+- **Framework:** Flutter `3.38.10` (Dart `3.10.9`)
+- **State Management:** Riverpod (`flutter_riverpod`)
+- **Local Database:** Drift (SQLite) running in a background isolate (`track_ideas` table, schema v2)
+- **UI & Design System:** Matte charcoal dark minimalism (`#0E1013`), symmetrical rounded geometry (`12px` unified gaps, concentric radii), floating pill header & bottom navbar with smooth sliding pill animations, zero neon/glow/clutter.
+- **Hard Constraints:**
+  - **100% Offline-First & Rp0:** Zero backend, zero analytics, no `INTERNET` permission in `android/app/src/main/AndroidManifest.xml`.
+  - **No `ffmpeg_kit_flutter`:** Keeps binary size lean and license clean.
+  - **iOS Sideload Safe:** Deployment target `15.0` with **no App Extensions** (safe for free Apple ID limits).
+  - **Android Target:** `minSdk 24` (`arm64-v8a` release APK).
+
+---
+
+## Releases & Installation (GitHub Actions)
+
+Two independent workflows let you build/release **Android** or **iOS** separately (via **Actions → Run workflow** or by pushing tags):
+
+| Platform | Workflow | Output Artifact | Install Method |
+| :--- | :--- | :--- | :--- |
+| **Android** | [`.github/workflows/release-android.yml`](.github/workflows/release-android.yml) (`v*` / `android-v*`) | `DJNeed-android-arm64-v8a.apk` | Direct install |
+| **iOS (Unsigned)** | [`.github/workflows/release-ios.yml`](.github/workflows/release-ios.yml) (`v*` / `ios-v*`) | `DJNeed-unsigned.ipa` | Sideload via SideStore, AltStore Classic, or Sideloadly |
+
+---
 
 ## Local Development
+
 ```bash
 flutter pub get
-dart run build_runner build --delete-conflicting-outputs --force-jit
+dart run build_runner build --force-jit
 flutter analyze
 flutter test
 ```
 
-## Releases & Installation
-Two separate GitHub Actions workflows are provided so you can build/release **Android** or **iOS** independently (via **Actions → Run workflow** or by pushing tags):
-- **Android:** [`.github/workflows/release-android.yml`](.github/workflows/release-android.yml) — triggers on `v*` or `android-v*` tags (or manual run), outputs **`DJNeed-android-arm64-v8a.apk`** (direct install).
-- **iOS (Unsigned):** [`.github/workflows/release-ios.yml`](.github/workflows/release-ios.yml) — triggers on `v*` or `ios-v*` tags (or manual run), outputs **`DJNeed-unsigned.ipa`** (sideload via SideStore, AltStore Classic, or Sideloadly).
+> Note: `--force-jit` is used for `build_runner` on Flutter `3.38.10` / Dart `3.10.9` due to transitive build hooks from `sqlite3`; it does not affect runtime AOT release builds.
+
+To regenerate launcher icons and native splash screens from `assets/branding/`:
+
+```bash
+dart run flutter_launcher_icons
+dart run flutter_native_splash:create
+```
+
+---
+
+## Roadmap
+See [`docs/roadmap_pengembangan_v1_0_0_v2_0.md`](docs/roadmap_pengembangan_v1_0_0_v2_0.md) for planned features in `v1.1`–`v2.0` (Pitch-Shift Calculator, Tap Tempo & Delay Matrix, Full-Track BPM Inspector with native Kotlin/Swift streaming decoders, Spectrogram, Live Mic BPM, Waveform/Cue Points, and RTA).
