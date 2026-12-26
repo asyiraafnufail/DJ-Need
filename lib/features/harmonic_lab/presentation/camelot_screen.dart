@@ -46,7 +46,8 @@ class _CamelotScreenState extends ConsumerState<CamelotScreen> {
     final proMatches = CamelotMath.getCreativeMatches(_selectedKey);
     final scaleNotes = CamelotMath.getScaleNotes(_selectedKey);
 
-    final topPad = MediaQuery.paddingOf(context).top + MinimalHeader.contentHeight + 4;
+    final topPad = MinimalHeader.topClearance(context);
+    final bottomPad = MinimalHeader.bottomNavClearance(context);
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -57,7 +58,7 @@ class _CamelotScreenState extends ConsumerState<CamelotScreen> {
               AppTheme.pagePadding,
               topPad,
               AppTheme.pagePadding,
-              96,
+              bottomPad,
             ),
             children: [
                 SurfaceCard(

@@ -269,31 +269,21 @@ class _InspectScreenState extends ConsumerState<InspectScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final topPad = MinimalHeader.topClearance(context);
+    final bottomPad = MinimalHeader.bottomNavClearance(context);
+
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: Column(
+      body: Stack(
         children: [
-          MinimalHeader(
-            title: 'Inspect',
-            actions: _metadata != null
-                ? [
-                    MinimalIconButton(
-                      icon: Icons.folder_open_rounded,
-                      tooltip: 'Change file',
-                      onTap: _isAnalyzing ? () {} : _pickAndInspect,
-                    ),
-                  ]
-                : const [],
-          ),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(
-                AppTheme.pagePadding,
-                4,
-                AppTheme.pagePadding,
-                100,
-              ),
-              children: [
+          ListView(
+            padding: EdgeInsets.fromLTRB(
+              AppTheme.pagePadding,
+              topPad,
+              AppTheme.pagePadding,
+              bottomPad,
+            ),
+            children: [
                 if (_errorMessage != null) ...[
                   Container(
                     padding: const EdgeInsets.all(14),
@@ -325,7 +315,24 @@ class _InspectScreenState extends ConsumerState<InspectScreen> {
                     _buildResultCard(_analysis!, _adjustedBpm!),
                   ],
                 ],
-              ],
+            ],
+          ),
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: MinimalHeader(
+              title: 'Inspect',
+              actions: _metadata != null
+                  ? [
+                      MinimalIconButton(
+                        icon: Icons.folder_open_rounded,
+                        tooltip: 'Change file',
+                        isCircular: true,
+                        onTap: _isAnalyzing ? () {} : _pickAndInspect,
+                      ),
+                    ]
+                  : const [],
             ),
           ),
         ],

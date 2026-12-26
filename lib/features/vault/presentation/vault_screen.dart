@@ -227,7 +227,8 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
   Widget build(BuildContext context) {
     final ideasAsync = ref.watch(trackIdeasStreamProvider);
 
-    final topPad = MediaQuery.paddingOf(context).top + MinimalHeader.contentHeight + 4;
+    final topPad = MinimalHeader.topClearance(context);
+    final bottomPad = MinimalHeader.bottomNavClearance(context);
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -239,7 +240,7 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(
                   AppTheme.pagePadding,
-                  4,
+                  0,
                   AppTheme.pagePadding,
                   AppTheme.elementGap,
                 ),
@@ -321,11 +322,11 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
                     }
 
                     return ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(
+                      padding: EdgeInsets.fromLTRB(
                         AppTheme.pagePadding,
-                        2,
+                        0,
                         AppTheme.pagePadding,
-                        152,
+                        bottomPad + 60,
                       ),
                       itemCount: filtered.length,
                       separatorBuilder: (_, __) => const SizedBox(height: AppTheme.gridGap),
@@ -461,11 +462,11 @@ class _EmptyVaultState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
+      padding: EdgeInsets.fromLTRB(
         AppTheme.pagePadding,
-        8,
+        0,
         AppTheme.pagePadding,
-        110,
+        MinimalHeader.bottomNavClearance(context),
       ),
       child: SurfaceCard(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),

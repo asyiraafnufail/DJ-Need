@@ -19,6 +19,16 @@ class MinimalHeader extends StatelessWidget {
   /// Total vertical footprint below the safe-area top inset (`8 + 52 + 8`).
   static const double contentHeight = 68.0;
 
+  /// Exact top padding so the first card sits exactly [AppTheme.sectionGap] below the pill header.
+  static double topClearance(BuildContext context) {
+    return MediaQuery.paddingOf(context).top + 8 + 52 + AppTheme.sectionGap;
+  }
+
+  /// Exact bottom padding so the last card sits exactly [AppTheme.sectionGap] above the floating pill navbar.
+  static double bottomNavClearance(BuildContext context) {
+    return MediaQuery.paddingOf(context).bottom + 12 + 56 + AppTheme.sectionGap;
+  }
+
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
