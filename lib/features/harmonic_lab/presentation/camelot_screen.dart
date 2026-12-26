@@ -150,17 +150,23 @@ class _CamelotScreenState extends ConsumerState<CamelotScreen> {
                         onSelected: (m) => setState(() => _mode = m),
                       ),
                       const SizedBox(height: AppTheme.elementGap),
-                      GridView.count(
-                        padding: EdgeInsets.zero,
-                        crossAxisCount: 2,
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        mainAxisSpacing: AppTheme.gridGap,
-                        crossAxisSpacing: AppTheme.gridGap,
-                        childAspectRatio: 2.15,
-                        children: _mode == _MatchMode.safe
-                            ? safeMatches.map(_buildSafeTile).toList()
-                            : proMatches.map(_buildProTile).toList(),
+                      AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 180),
+                        switchInCurve: Curves.easeOut,
+                        switchOutCurve: Curves.easeIn,
+                        child: GridView.count(
+                          key: ValueKey(_mode),
+                          padding: EdgeInsets.zero,
+                          crossAxisCount: 2,
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          mainAxisSpacing: AppTheme.gridGap,
+                          crossAxisSpacing: AppTheme.gridGap,
+                          childAspectRatio: 2.15,
+                          children: _mode == _MatchMode.safe
+                              ? safeMatches.map(_buildSafeTile).toList()
+                              : proMatches.map(_buildProTile).toList(),
+                        ),
                       ),
                     ],
                   ),

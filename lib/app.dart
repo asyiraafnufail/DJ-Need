@@ -78,6 +78,10 @@ class _TwoTabPillNavbar extends StatelessWidget {
       (icon: Icons.library_music_rounded, label: 'Library'),
     ];
 
+    final alignX = items.length <= 1
+        ? 0.0
+        : -1.0 + (2.0 * selectedIndex / (items.length - 1));
+
     return Container(
       height: 56,
       padding: const EdgeInsets.all(4),
@@ -93,46 +97,62 @@ class _TwoTabPillNavbar extends StatelessWidget {
           ),
         ],
       ),
-      child: Row(
-        children: List.generate(items.length, (i) {
-          final item = items[i];
-          final active = i == selectedIndex;
-
-          return Expanded(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => onSelected(i),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                curve: Curves.easeOutCubic,
-                height: double.infinity,
+      child: Stack(
+        children: [
+          AnimatedAlign(
+            alignment: Alignment(alignX, 0),
+            duration: const Duration(milliseconds: 260),
+            curve: Curves.easeOutCubic,
+            child: FractionallySizedBox(
+              widthFactor: 1.0 / items.length,
+              heightFactor: 1.0,
+              child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: active ? AppTheme.bgPillActive : Colors.transparent,
+                  color: AppTheme.bgPillActive,
                   borderRadius: BorderRadius.circular(AppTheme.radiusPill),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      item.icon,
-                      size: 18,
-                      color: active ? AppTheme.textPrimary : AppTheme.textMuted,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      item.label,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: active ? FontWeight.w600 : FontWeight.w500,
-                        color: active ? AppTheme.textPrimary : AppTheme.textMuted,
-                      ),
-                    ),
-                  ],
                 ),
               ),
             ),
-          );
-        }),
+          ),
+          Row(
+            children: List.generate(items.length, (i) {
+              final item = items[i];
+              final active = i == selectedIndex;
+              final targetColor = active ? AppTheme.textPrimary : AppTheme.textMuted;
+
+              return Expanded(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => onSelected(i),
+                  child: Center(
+                    child: TweenAnimationBuilder<Color?>(
+                      duration: const Duration(milliseconds: 220),
+                      curve: Curves.easeOutCubic,
+                      tween: ColorTween(end: targetColor),
+                      builder: (context, color, _) {
+                        return Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(item.icon, size: 18, color: color),
+                            const SizedBox(width: 8),
+                            Text(
+                              item.label,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                                color: color,
+                              ),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ),
+        ],
       ),
     );
   }

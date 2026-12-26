@@ -262,48 +262,66 @@ class PillSegmentedControl<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final selectedIndex = values.indexOf(selected).clamp(0, values.length - 1);
+    final alignX = values.length <= 1
+        ? 0.0
+        : -1.0 + (2.0 * selectedIndex / (values.length - 1));
+
     return Container(
+      height: 43,
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
         color: AppTheme.bgElevated,
         borderRadius: BorderRadius.circular(AppTheme.radiusControl),
       ),
-      child: Row(
-        children: values.map((item) {
-          final isActive = item == selected;
-          return Expanded(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: enabled
-                  ? () {
-                      if (!isActive) {
-                        HapticFeedback.selectionClick();
-                        onSelected(item);
-                      }
-                    }
-                  : null,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                curve: Curves.easeOutCubic,
-                padding: const EdgeInsets.symmetric(vertical: 9),
+      child: Stack(
+        children: [
+          AnimatedAlign(
+            alignment: Alignment(alignX, 0),
+            duration: const Duration(milliseconds: 240),
+            curve: Curves.easeOutCubic,
+            child: FractionallySizedBox(
+              widthFactor: 1.0 / values.length,
+              heightFactor: 1.0,
+              child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: isActive ? AppTheme.bgPillActive : Colors.transparent,
+                  color: AppTheme.bgPillActive,
                   borderRadius: BorderRadius.circular(AppTheme.radiusInnerPill),
-                ),
-                child: Center(
-                  child: Text(
-                    labelBuilder(item),
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
-                      color: isActive ? AppTheme.textPrimary : AppTheme.textMuted,
-                    ),
-                  ),
                 ),
               ),
             ),
-          );
-        }).toList(),
+          ),
+          Row(
+            children: values.map((item) {
+              final isActive = item == selected;
+              return Expanded(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: enabled
+                      ? () {
+                          if (!isActive) {
+                            HapticFeedback.selectionClick();
+                            onSelected(item);
+                          }
+                        }
+                      : null,
+                  child: Center(
+                    child: AnimatedDefaultTextStyle(
+                      duration: const Duration(milliseconds: 200),
+                      curve: Curves.easeOutCubic,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
+                        color: isActive ? AppTheme.textPrimary : AppTheme.textMuted,
+                      ),
+                      child: Text(labelBuilder(item)),
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ],
       ),
     );
   }
