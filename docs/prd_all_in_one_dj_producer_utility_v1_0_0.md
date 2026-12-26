@@ -23,18 +23,21 @@ Merampingkan **DJNeed `v1.0.0`** menjadi aplikasi utilitas harmonik satu layar y
 
 ---
 
-## 2. Ruang Lingkup Fitur MVP v1.0.0 (Single-Screen Harmonic Utility)
+## 2. Ruang Lingkup Fitur MVP v1.0.0 (2-Tab Focused Harmonic Utility)
 
-### Interactive Camelot Wheel (`CustomPainter`)
-- Menampilkan roda 24 kunci (`1A–12A` minor ring dalam, `1B–12B` major ring luar).
+Navigasi menggunakan *pill-highlight* bottom navbar simetris dengan 2 tab: **`Camelot`** dan **`Pitch`**.
+
+### Tab 1 — Camelot (Interactive Camelot Wheel)
+- Menampilkan roda 24 kunci (`1A–12A` minor ring dalam, `1B–12B` major ring luar) dalam 1 layar penuh tanpa scroll.
 - Mengetuk segmen otomatis menyorot 4 pasangan harmonik aman: **Selected** (*Same Key*), **`+1 Energy`**, **`-1 Energy`**, dan **Relative Major/Minor**.
 - Dilengkapi **4 tombol *quick-jump*** simetris (grid 2×2) di bawah roda untuk langsung melompat ke kunci terkait.
 - Center hub menampilkan kode Camelot dan notasi standar kunci aktif.
 
-### Pitch-Shift Calculator
+### Tab 2 — Pitch (Pitch-Shift Calculator & Harmonic Targets)
 - Pemilih **Track A Key** & **Track B Key** melalui *2-column 24-Key Camelot Grid Picker* (tanpa dropdown default).
 - Tombol tukar cepat (**Swap `⇄`**) di antara Track A dan Track B.
 - Menghitung jarak pergeseran nada terpendek dalam **semitone** (`-6` s.d. `+6`) dan **cents** (`× 100`), beserta status kompatibilitas (*Harmonic* / *Shift*).
+- Panel **Harmonic Targets** menampilkan 4 target harmonik untuk Track A beserta jumlah semitone untuk memindahkan Track B ke tiap target (tap untuk langsung menerapkan).
 
 ---
 

@@ -27,6 +27,13 @@ class MusicalKey {
 
   String get camelot => '$camelotNumber$camelotLetter';
 
+  /// Traktor Open Key notation (e.g. `8A -> 1m`, `8B -> 1d`, `9A -> 2m`).
+  String get openKey {
+    final openNum = ((camelotNumber - 8) % 12 + 12) % 12 + 1;
+    final suffix = isMinor ? 'm' : 'd';
+    return '$openNum$suffix';
+  }
+
   String get displayLabel => '$camelot · $standardName';
 
   @override
@@ -64,6 +71,23 @@ class HarmonicMatch {
         return key.isMinor ? 'Relative Minor' : 'Relative Major';
     }
   }
+}
+
+enum CreativeRelation { energyBoost2, semitoneLift, parallelMode, diagonalMood }
+
+@immutable
+class CreativeMatch {
+  const CreativeMatch({
+    required this.key,
+    required this.relation,
+    required this.title,
+    required this.tip,
+  });
+
+  final MusicalKey key;
+  final CreativeRelation relation;
+  final String title;
+  final String tip;
 }
 
 @immutable
@@ -203,6 +227,71 @@ abstract final class CamelotMath {
 
   static bool areHarmonic(MusicalKey a, MusicalKey b) {
     return getHarmonicMatches(a).any((m) => m.key == b);
+  }
+
+  static const List<String> _sharpNotes = [
+    'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B',
+  ];
+
+  static const List<String> _flatNotes = [
+    'C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B',
+  ];
+
+  static const List<int> _majorIntervals = [0, 2, 4, 5, 7, 9, 11];
+  static const List<int> _minorIntervals = [0, 2, 3, 5, 7, 8, 10];
+
+  /// Returns the 7 diatonic scale notes for [key] (Major or Natural Minor).
+  static List<String> getScaleNotes(MusicalKey key) {
+    final useFlats = key.standardName.contains('b') ||
+        key.standardName == 'F' ||
+        key.standardName == 'Dm' ||
+        key.standardName == 'Gm' ||
+        key.standardName == 'Cm' ||
+        key.standardName == 'Fm';
+    final chromatic = useFlats ? _flatNotes : _sharpNotes;
+    final intervals = key.isMinor ? _minorIntervals : _majorIntervals;
+    return [
+      for (final step in intervals) chromatic[(key.pitchClass + step) % 12],
+    ];
+  }
+
+  /// Returns 4 pro/creative DJ harmonic mixing moves beyond the basic safe circle.
+  static List<CreativeMatch> getCreativeMatches(MusicalKey key) {
+    final boost2 = byNumberAndLetter(key.camelotNumber + 2, key.camelotLetter);
+    final semitoneUp = byNumberAndLetter(key.camelotNumber + 7, key.camelotLetter);
+    final parallel = key.isMinor
+        ? byNumberAndLetter(key.camelotNumber + 3, 'B')
+        : byNumberAndLetter(key.camelotNumber - 3, 'A');
+    final diagonal = key.isMinor
+        ? byNumberAndLetter(key.camelotNumber - 1, 'B')
+        : byNumberAndLetter(key.camelotNumber + 1, 'A');
+
+    return [
+      CreativeMatch(
+        key: boost2,
+        relation: CreativeRelation.energyBoost2,
+        title: '+2 Boost',
+        tip: 'Peak-hour lift',
+      ),
+      CreativeMatch(
+        key: semitoneUp,
+        relation: CreativeRelation.semitoneLift,
+        title: '+1 Semitone',
+        tip: 'Dramatic lift',
+      ),
+      CreativeMatch(
+        key: parallel,
+        relation: CreativeRelation.parallelMode,
+        title: key.isMinor ? 'Parallel Major' : 'Parallel Minor',
+        tip: 'Same root bass',
+      ),
+      CreativeMatch(
+        key: diagonal,
+        relation: CreativeRelation.diagonalMood,
+        title: 'Mood Shift',
+        tip: 'Emotional blend',
+      ),
+    ];
   }
 
   /// Computes the shortest chromatic distance in semitones `[-6, +6]` and cents

@@ -66,5 +66,39 @@ void main() {
       expect(byDiv['1/16'], closeTo(125.0, 0.01));
       expect(byDiv['1/4T'], closeTo(333.33, 0.01));
     });
+
+    test('maps Traktor Open Key notation accurately', () {
+      expect(CamelotMath.fromCamelot('8A')?.openKey, '1m');
+      expect(CamelotMath.fromCamelot('8B')?.openKey, '1d');
+      expect(CamelotMath.fromCamelot('9A')?.openKey, '2m');
+      expect(CamelotMath.fromCamelot('1A')?.openKey, '6m');
+    });
+
+    test('returns 7 accurate diatonic scale notes', () {
+      final em = CamelotMath.fromCamelot('9A')!;
+      expect(
+        CamelotMath.getScaleNotes(em),
+        ['E', 'F#', 'G', 'A', 'B', 'C', 'D'],
+      );
+
+      final fMaj = CamelotMath.fromCamelot('7B')!;
+      expect(
+        CamelotMath.getScaleNotes(fMaj),
+        ['F', 'G', 'A', 'Bb', 'C', 'D', 'E'],
+      );
+    });
+
+    test('computes pro/creative harmonic moves accurately', () {
+      final em = CamelotMath.fromCamelot('9A')!; // E minor
+      final moves = CamelotMath.getCreativeMatches(em);
+      expect(moves.length, 4);
+
+      final byRel = {for (final m in moves) m.relation: m.key};
+      expect(byRel[CreativeRelation.energyBoost2]?.camelot, '11A');
+      expect(byRel[CreativeRelation.semitoneLift]?.camelot, '4A'); // Fm (+1 semitone)
+      expect(byRel[CreativeRelation.parallelMode]?.pitchClass, em.pitchClass);
+      expect(byRel[CreativeRelation.parallelMode]?.camelot, '12B'); // E major
+      expect(byRel[CreativeRelation.diagonalMood]?.camelot, '8B'); // C major
+    });
   });
 }

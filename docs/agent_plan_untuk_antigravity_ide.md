@@ -25,7 +25,8 @@ lib/
 └── features/
     └── harmonic_lab/
         ├── domain/camelot_math.dart  # Mapping Camelot <-> Key, harmonic matches, semitone/cents
-        ├── presentation/lab_screen.dart
+        ├── presentation/camelot_screen.dart
+        ├── presentation/pitch_shift_screen.dart
         └── presentation/widgets/camelot_wheel_painter.dart
 ```
 

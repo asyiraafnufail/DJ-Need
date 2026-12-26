@@ -15,8 +15,8 @@ Strategi rilis menggunakan pendekatan bertahap: fokus pada **DJNeed `v1.0.0`** y
 
 ### Fase 2: Camelot Wheel & Pitch-Shift Calculator
 - [x] Implementasi model teori musik 24 kunci (`camelot_math.dart`: Camelot ↔ Standard Key, wrap-around `12 ↔ 1`, jarak semitone/cents terpendek) + unit test.
-- [x] Bangun **Interactive Camelot Wheel** (`CustomPainter`, target 60 fps) + 4 tombol *quick-jump* harmonik.
-- [x] Bangun **Pitch-Shift Calculator** (Track A ↔ Track B + tombol swap + *2-column Camelot Grid Picker*).
+- [x] Bangun **Interactive Camelot Wheel** (`CustomPainter`, target 60 fps) + 4 tombol *quick-jump* harmonik di Tab **`Camelot`** (`camelot_screen.dart`).
+- [x] Bangun **Pitch-Shift Calculator** (Track A ↔ Track B + tombol swap + *2-column Camelot Grid Picker* + *Harmonic Targets*) di Tab **`Pitch`** (`pitch_shift_screen.dart`).
 
 ### Fase 3: Perampingan UI & Finalisasi Rilis v1.0.0
 - [ ] Uji menyeluruh di perangkat Android & iPhone (sideload via SideStore/AltStore/Sideloadly).

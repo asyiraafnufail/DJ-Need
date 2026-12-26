@@ -1,14 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'core/state/app_providers.dart';
 import 'core/theme/app_theme.dart';
-import 'features/harmonic_lab/presentation/lab_screen.dart';
+import 'features/harmonic_lab/presentation/camelot_screen.dart';
+import 'features/harmonic_lab/presentation/pitch_shift_screen.dart';
 
-class DJNeedApp extends StatelessWidget {
+class DJNeedApp extends ConsumerWidget {
   const DJNeedApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tabIndex = ref.watch(activeTabIndexProvider).clamp(0, 1);
+
     return MaterialApp(
       title: 'DJNeed',
       debugShowCheckedModeBanner: false,
@@ -18,10 +23,116 @@ class DJNeedApp extends StatelessWidget {
           statusBarColor: Colors.transparent,
           systemNavigationBarColor: AppTheme.bgScaffold,
         ),
-        child: const Scaffold(
+        child: Scaffold(
           backgroundColor: AppTheme.bgScaffold,
-          body: LabScreen(),
+          body: Stack(
+            children: [
+              IndexedStack(
+                index: tabIndex,
+                children: const [
+                  CamelotScreen(),
+                  PitchShiftScreen(),
+                ],
+              ),
+              Positioned(
+                left: AppTheme.pagePadding,
+                right: AppTheme.pagePadding,
+                bottom: 0,
+                child: SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: _TwoTabPillNavbar(
+                      selectedIndex: tabIndex,
+                      onSelected: (index) {
+                        if (index != tabIndex) {
+                          HapticFeedback.selectionClick();
+                          ref.read(activeTabIndexProvider.notifier).state = index;
+                        }
+                      },
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
+      ),
+    );
+  }
+}
+
+class _TwoTabPillNavbar extends StatelessWidget {
+  const _TwoTabPillNavbar({
+    required this.selectedIndex,
+    required this.onSelected,
+  });
+
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    const items = [
+      (icon: Icons.donut_large_rounded, label: 'Camelot'),
+      (icon: Icons.tune_rounded, label: 'Pitch'),
+    ];
+
+    return Container(
+      height: 56,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppTheme.bgCard,
+        borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+        border: Border.all(color: AppTheme.border),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.35),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Row(
+        children: List.generate(items.length, (i) {
+          final item = items[i];
+          final active = i == selectedIndex;
+
+          return Expanded(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => onSelected(i),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOutCubic,
+                height: double.infinity,
+                decoration: BoxDecoration(
+                  color: active ? AppTheme.bgPillActive : Colors.transparent,
+                  borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      item.icon,
+                      size: 18,
+                      color: active ? AppTheme.textPrimary : AppTheme.textMuted,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      item.label,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                        color: active ? AppTheme.textPrimary : AppTheme.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }),
       ),
     );
   }

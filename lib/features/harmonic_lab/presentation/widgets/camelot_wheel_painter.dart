@@ -5,13 +5,18 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../domain/camelot_math.dart';
 
-/// Clean, flat, matte Camelot Wheel with restrained non-neon harmonic highlights.
+/// Clean, flat, matte Camelot Wheel supporting both Safe and Pro mixing highlights.
 class CamelotWheelPainter extends CustomPainter {
-  CamelotWheelPainter({required this.selectedKey})
-      : _matches = CamelotMath.getHarmonicMatches(selectedKey);
+  CamelotWheelPainter({
+    required this.selectedKey,
+    this.showProMoves = false,
+  })  : _safeMatches = CamelotMath.getHarmonicMatches(selectedKey),
+        _proMatches = CamelotMath.getCreativeMatches(selectedKey);
 
   final MusicalKey selectedKey;
-  final List<HarmonicMatch> _matches;
+  final bool showProMoves;
+  final List<HarmonicMatch> _safeMatches;
+  final List<CreativeMatch> _proMatches;
 
   static const int _sectors = 12;
   static const double _sectorSweep = (2 * math.pi) / _sectors;
@@ -41,28 +46,34 @@ class CamelotWheelPainter extends CustomPainter {
     return CamelotMath.byNumberAndLetter(number, letter);
   }
 
-  HarmonicRelation? _relationFor(MusicalKey key) {
-    for (final m in _matches) {
-      if (m.key == key) return m.relation;
+  Color? _highlightColor(MusicalKey key) {
+    if (key == selectedKey) return AppTheme.textPrimary;
+
+    if (showProMoves) {
+      for (final m in _proMatches) {
+        if (m.key == key) {
+          return switch (m.relation) {
+            CreativeRelation.energyBoost2 => AppTheme.accentSage,
+            CreativeRelation.semitoneLift => AppTheme.accentSand,
+            CreativeRelation.parallelMode => AppTheme.accentSlate,
+            CreativeRelation.diagonalMood => AppTheme.accentMutedViolet,
+          };
+        }
+      }
+      return null;
+    }
+
+    for (final m in _safeMatches) {
+      if (m.key == key) {
+        return switch (m.relation) {
+          HarmonicRelation.sameKey => AppTheme.textPrimary,
+          HarmonicRelation.energyUp => AppTheme.accentSage,
+          HarmonicRelation.energyDown => AppTheme.accentSand,
+          HarmonicRelation.relative => AppTheme.accentMutedViolet,
+        };
+      }
     }
     return null;
-  }
-
-  Color _fillColor(MusicalKey key, HarmonicRelation? relation) {
-    switch (relation) {
-      case HarmonicRelation.sameKey:
-        return AppTheme.textPrimary;
-      case HarmonicRelation.energyUp:
-        return AppTheme.accentSage;
-      case HarmonicRelation.energyDown:
-        return AppTheme.accentSand;
-      case HarmonicRelation.relative:
-        return AppTheme.accentMutedViolet;
-      case null:
-        return key.isMinor
-            ? const Color(0xFF1A1E26)
-            : const Color(0xFF212630);
-    }
   }
 
   @override
@@ -84,7 +95,7 @@ class CamelotWheelPainter extends CustomPainter {
 
       for (final letter in ['B', 'A']) {
         final key = CamelotMath.byNumberAndLetter(number, letter);
-        final relation = _relationFor(key);
+        final litColor = _highlightColor(key);
         final rIn = letter == 'A' ? rHole : rMid;
         final rOut = letter == 'A' ? rMid : rOuter;
 
@@ -106,7 +117,10 @@ class CamelotWheelPainter extends CustomPainter {
         canvas.drawPath(
           path,
           Paint()
-            ..color = _fillColor(key, relation)
+            ..color = litColor ??
+                (key.isMinor
+                    ? const Color(0xFF1A1E26)
+                    : const Color(0xFF212630))
             ..style = PaintingStyle.fill,
         );
         canvas.drawPath(path, gapPaint);
@@ -118,7 +132,7 @@ class CamelotWheelPainter extends CustomPainter {
           center.dy + textR * math.sin(midAngle),
         );
 
-        final isLit = relation != null;
+        final isLit = litColor != null;
         final titleColor = isLit ? AppTheme.bgScaffold : AppTheme.textPrimary;
         final subColor = isLit
             ? AppTheme.bgScaffold.withValues(alpha: 0.72)
@@ -210,6 +224,7 @@ class CamelotWheelPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CamelotWheelPainter oldDelegate) {
-    return oldDelegate.selectedKey != selectedKey;
+    return oldDelegate.selectedKey != selectedKey ||
+        oldDelegate.showProMoves != showProMoves;
   }
 }
