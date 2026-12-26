@@ -1,42 +1,44 @@
 # Roadmap Pengembangan
-## DJNeed — All-in-One DJ & Producer Utility
+## DJNeed — Harmonic & Audio Utility
 
-Strategi rilis menggunakan pendekatan bertahap: selesaikan fondasi modular **100% offline & Rp0** di `v1.0.0`, lalu tambahkan modul DSP lanjutan secara inkremental tanpa merombak arsitektur inti.
-
----
-
-## Milestone 1 — v1.0.0 (MVP Foundation)
-**Target Utama:** Rilis portofolio siap pakai (Android `.apk` + iOS `.ipa` *unsigned*).
-
-### Fase 1: Setup & Fondasi Arsitektur
-- [ ] Inisialisasi proyek Flutter **DJNeed** (package `djneed`, app ID `com.djneed.app`) dengan pola *feature-first* (`core/`, `features/harmonic_lab/`, `features/inspector/`, `features/vault/`).
-- [ ] Konfigurasi tema *dark-mode studio minimalist* dan navigasi 3 tab.
-- [ ] Setup `Riverpod`, `Drift` (SQLite), dan dependensi inti (`flutter_riverpod`, `drift`, `sqlite3_flutter_libs`, `path_provider`, `path`, `file_picker`, `share_plus`, `crypto`, `uuid`, `drift_dev`, `build_runner`).
-- [ ] Setup GitHub Actions workflow (`release.yml`) untuk auto-build Android `arm64-v8a` APK dan iOS 15.0+ `DJNeed-unsigned.ipa` (difinalisasi di Step 7 `agent_plan_untuk_antigravity_ide.md` setelah build/test inti lulus).
-
-### Fase 2: Tab Lab (Harmonic & Tempo)
-- [ ] Implementasi model teori musik (notasi standar ↔ Camelot Wheel & perhitungan jarak semitone/cents).
-- [ ] Bangun widget interaktif **Camelot Wheel** dengan `CustomPainter`.
-- [ ] Bangun **Pitch-Shift Calculator** (Track A vs Track B).
-- [ ] Bangun **Tap Tempo** + tabel kalkulator *delay/reverb* (`1/4` hingga `1/16`, dotted & triplet).
-
-### Fase 3: Tab Inspect & Full-Track BPM Engine
-- [ ] Buat kontrak `MethodChannel` (`com.djneed.app/decoder`) + `EventChannel` (`com.djneed.app/decoder_progress`) untuk streaming progres dan pembatalan.
-- [ ] Implementasi decoder streaming chunking **Android (Kotlin `MediaExtractor` + `MediaCodec`)** yang menghitung low-band *onset envelope* (~100 Hz) per chunk dan membuang raw PCM di native.
-- [ ] Implementasi decoder streaming sekuensial **iOS (Swift `AVAudioFile` + `AVAudioConverter`)** yang menghitung low-band *onset envelope* (~100 Hz) per chunk dan membuang raw PCM di native.
-- [ ] Implementasi algoritma *autocorrelation* pada `onsetEnvelope` dengan **BPM Range**, *confidence score*, deteksi *tempo drift*, dan ringkasan *energy bars* di Dart `Isolate`.
-- [ ] Tambahkan *local hash caching* (ukuran file + 64 KB awal/akhir) ke tabel Drift `analysis_cache`.
-- [ ] Bangun UI hasil inspeksi (metadata, status kualitas, grafik mini energi ketukan, *confidence score*, peringatan *tempo drift*, tombol `÷2`/`×2`, dan **Send to Lab**).
-
-### Fase 4: Tab Vault & Finalisasi Rilis
-- [ ] Bangun CRUD pasangan lagu (*mashup pair* termasuk `targetBpm`), catatan transisi, dan *search/filter*.
-- [ ] Implementasi Ekspor & Impor backup `.json` yang menjaga 100% integritas field.
-- [ ] Uji menyeluruh di perangkat Android & iPhone (sideload via SideStore/AltStore).
-- [ ] Rekam video/GIF demo 45–60 detik, lengkapi `README.md`, dan terbitkan tag `v1.0.0`.
+Strategi rilis menggunakan pendekatan bertahap: fokus pada **DJNeed `v1.0.0`** yang ramping, bersih, dan instan dipakai (**Camelot Wheel & Pitch-Shift Calculator**), lalu tambahkan modul tempo, inspeksi audio full-track, dan daftar ide lagu secara inkremental mulai `v1.1`.
 
 ---
 
-## Milestone 2 — v1.1 (Deep Inspection & Live Input)
+## Milestone 1 — v1.0.0 (Focused Harmonic MVP)
+**Target Utama:** Rilis utilitas harmonik satu layar yang ringan, minimalis, dan siap pakai (Android `.apk` + iOS `.ipa` *unsigned*).
+
+### Fase 1: Fondasi & Desain Minimalis
+- [x] Inisialisasi proyek Flutter **DJNeed** (package `djneed`, app ID `com.djneed.app`).
+- [x] Terapkan sistem desain matte charcoal minimalis, *rounded* simetris (`4px` grid & *concentric rounding*), header *centered*, tanpa dot/LED/emot/neon.
+- [x] Konfigurasi 2 workflow GitHub Actions terpisah: `release-android.yml` (`DJNeed-android-arm64-v8a.apk`) dan `release-ios.yml` (`DJNeed-unsigned.ipa`, iOS 15.0+, tanpa App Extension).
+
+### Fase 2: Camelot Wheel & Pitch-Shift Calculator
+- [x] Implementasi model teori musik 24 kunci (`camelot_math.dart`: Camelot ↔ Standard Key, wrap-around `12 ↔ 1`, jarak semitone/cents terpendek) + unit test.
+- [x] Bangun **Interactive Camelot Wheel** (`CustomPainter`, target 60 fps) + 4 tombol *quick-jump* harmonik.
+- [x] Bangun **Pitch-Shift Calculator** (Track A ↔ Track B + tombol swap + *2-column Camelot Grid Picker*).
+
+### Fase 3: Perampingan UI & Finalisasi Rilis v1.0.0
+- [ ] Uji menyeluruh di perangkat Android & iPhone (sideload via SideStore/AltStore/Sideloadly).
+- [ ] Opsional: sembunyikan/pangkas modul non-v1.0.0 saat siap tag rilis `v1.0.0` (saat ini kode `Inspect`, `Vault`, dan `Tap Tempo` tetap disimpan sebagai fondasi `v1.1`).
+- [ ] Lengkapi demo singkat di `README.md` dan terbitkan tag `v1.0.0`.
+
+---
+
+## Milestone 2 — v1.1 (Tempo, Full-Track Inspect & Quick Vault)
+- [ ] **Tap Tempo & Delay/Reverb Matrix:** Ketuk tempo manual + tabel durasi `1/4`, `1/8`, `1/8D`, `1/16`, `1/4T` dalam `ms`.
+- [ ] **Tab Inspect (Audio File & Full-Track BPM Analyzer):**
+  - Kontrak `MethodChannel` (`com.djneed.app/decoder`) + `EventChannel` (`com.djneed.app/decoder_progress`).
+  - Decoder native streaming chunking **Android (Kotlin `MediaExtractor` + `MediaCodec`)** dan sekuensial **iOS (Swift `AVAudioFile` + `AVAudioConverter` + `defer` cleanup)** yang menghitung *low-band onset envelope* (~100 Hz) lalu membuang raw PCM di native.
+  - Engine BPM *autocorrelation* di Dart `Isolate` (BPM Range `68–135`, `88–175`, `100–200`, `Auto`), *confidence score*, deteksi *tempo drift*, grafik mini energi ketukan, koreksi `÷2`/`×2`, dan **Send to Lab**.
+  - Local hash caching (`fileSize + 64KB head + 64KB tail`) di tabel Drift `analysis_cache`.
+- [ ] **Tab Vault (Quick Track & Idea List):**
+  - Tabel Drift `track_ideas` (1 field wajib: judul; opsional: artist, tag `Idea`/`Opener`/`Peak`/`Sample`/`Mashup`, BPM, key Camelot, notes, checklist `isDone`).
+  - Search & filter simetris (`All`/`Todo`/`Done` + `Tag`), Backup/Restore `.json`, dan shortcut **Save to Vault** dari Tab Inspect.
+
+---
+
+## Milestone 3 — v1.2 (Deep Inspection & Live Input)
 - [ ] **Spectrogram / FFT Inspector:** Visualisasi spektrum frekuensi lokal untuk mendeteksi *frequency cut-off* (file *upscale*).
 - [ ] **Mode Dynamic BPM:** *Sliding window* (12–15 detik) untuk melacak pergeseran tempo pada lagu *live* atau *disco/funk*.
 - [ ] **Live Mic BPM Detector:** Deteksi tempo dari speaker luar menggunakan aliran mikrofon.
@@ -44,13 +46,13 @@ Strategi rilis menggunakan pendekatan bertahap: selesaikan fondasi modular **100
 
 ---
 
-## Milestone 3 — v1.2 (Struktur Lagu & Cue Points)
+## Milestone 4 — v1.3 (Struktur Lagu & Cue Points)
 - [ ] **Interactive Waveform:** Render gelombang penuh dari hasil ekstraksi chunk.
-- [ ] **Tap-to-Mark Cue Points:** Penanda berwarna untuk Intro, Verse, Build-up, Drop, dan Bridge.
+- [ ] **Tap-to-Mark Cue Points:** Penanda warna untuk Intro, Verse, Build-up, Drop, dan Bridge.
 - [ ] **Cue Sheet Export:** Ekspor peta waktu (*timestamp*) ke teks atau JSON.
 
 ---
 
-## Milestone 4 — v2.0 (Live Room & Practice Suite)
+## Milestone 5 — v2.0 (Live Room & Practice Suite)
 - [ ] **Real-Time Analyzer (RTA) & dB Meter:** Pengukur kebisingan dan distribusi frekuensi via mikrofon secara *real-time*.
 - [ ] **A-B Loop Practice Player:** Pemutar audio dengan kontrol *time-stretch* dan *pitch* independen untuk latihan atau pencarian *sample*.
