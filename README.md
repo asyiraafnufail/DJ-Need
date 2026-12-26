@@ -35,6 +35,6 @@ flutter test
 ```
 
 ## Releases & Installation
-Pushing a `v*` tag triggers [`.github/workflows/release.yml`](.github/workflows/release.yml) to build and attach:
-- **Android:** `app-arm64-v8a-release.apk` (direct install)
-- **iOS (Unsigned):** `DJNeed-unsigned.ipa` (sideload via SideStore, AltStore Classic, or Sideloadly)
+Two separate GitHub Actions workflows are provided so you can build/release **Android** or **iOS** independently (via **Actions → Run workflow** or by pushing tags):
+- **Android:** [`.github/workflows/release-android.yml`](.github/workflows/release-android.yml) — triggers on `v*` or `android-v*` tags (or manual run), outputs **`DJNeed-android-arm64-v8a.apk`** (direct install).
+- **iOS (Unsigned):** [`.github/workflows/release-ios.yml`](.github/workflows/release-ios.yml) — triggers on `v*` or `ios-v*` tags (or manual run), outputs **`DJNeed-unsigned.ipa`** (sideload via SideStore, AltStore Classic, or Sideloadly).

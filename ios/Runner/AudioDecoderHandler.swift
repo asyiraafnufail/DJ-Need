@@ -1,4 +1,5 @@
 import AVFoundation
+import CoreMedia
 import Flutter
 import Foundation
 
@@ -115,7 +116,7 @@ final class AudioDecoderHandler: NSObject, FlutterStreamHandler {
     return tempURL
   }
 
-  private func extractMetadata(path: String) throws -> [String: Any?] {
+  private func extractMetadata(path: String) throws -> [String: Any] {
     let tempURL = try copyToTempFile(sourcePath: path)
     defer {
       try? FileManager.default.removeItem(at: tempURL)
@@ -166,15 +167,15 @@ final class AudioDecoderHandler: NSObject, FlutterStreamHandler {
     let codec = codecLabel(fromExtension: tempURL.pathExtension)
 
     return [
-      "title": title,
-      "artist": artist,
+      "title": title ?? NSNull(),
+      "artist": artist ?? NSNull(),
       "codec": codec,
-      "bitrateKbps": bitrateKbps,
+      "bitrateKbps": bitrateKbps ?? NSNull(),
       "sampleRate": sampleRate,
       "channels": channels,
       "durationMs": durationMs,
       "fileSizeBytes": fileSizeBytes,
-      "coverArtBytes": coverArtBytes
+      "coverArtBytes": coverArtBytes ?? NSNull()
     ]
   }
 
