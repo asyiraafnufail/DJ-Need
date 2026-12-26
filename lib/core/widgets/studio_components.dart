@@ -20,17 +20,35 @@ class MinimalHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return SafeArea(
       bottom: false,
-      child: SizedBox(
-        height: 52,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppTheme.pagePadding),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppTheme.pagePadding,
+          8,
+          AppTheme.pagePadding,
+          8,
+        ),
+        child: Container(
+          height: 52,
+          padding: const EdgeInsets.symmetric(horizontal: 7),
+          decoration: BoxDecoration(
+            color: AppTheme.bgCard,
+            borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+            border: Border.all(color: AppTheme.border),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.25),
+                blurRadius: 14,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
           child: Stack(
             alignment: Alignment.center,
             children: [
               Text(
                 title,
                 style: const TextStyle(
-                  fontSize: 17,
+                  fontSize: 16,
                   fontWeight: FontWeight.w600,
                   color: AppTheme.textPrimary,
                   letterSpacing: 0.1,
@@ -59,29 +77,34 @@ class MinimalIconButton extends StatelessWidget {
     required this.icon,
     required this.onTap,
     this.tooltip,
+    this.isCircular = false,
   });
 
   final IconData icon;
   final VoidCallback onTap;
   final String? tooltip;
+  final bool isCircular;
 
   @override
   Widget build(BuildContext context) {
+    final radius = isCircular ? AppTheme.radiusPill : AppTheme.radiusControl;
+    final size = isCircular ? 38.0 : 40.0;
+
     final btn = Material(
-      color: AppTheme.bgCard,
-      borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+      color: isCircular ? AppTheme.bgElevated : AppTheme.bgCard,
+      borderRadius: BorderRadius.circular(radius),
       child: InkWell(
-        borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+        borderRadius: BorderRadius.circular(radius),
         onTap: () {
           HapticFeedback.selectionClick();
           onTap();
         },
         child: Container(
-          width: 40,
-          height: 40,
+          width: size,
+          height: size,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppTheme.radiusControl),
-            border: Border.all(color: AppTheme.border),
+            borderRadius: BorderRadius.circular(radius),
+            border: isCircular ? null : Border.all(color: AppTheme.border),
           ),
           child: Icon(icon, size: 18, color: AppTheme.textPrimary),
         ),

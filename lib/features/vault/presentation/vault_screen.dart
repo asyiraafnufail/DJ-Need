@@ -239,12 +239,14 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
                   MinimalIconButton(
                     icon: Icons.file_upload_outlined,
                     tooltip: 'Import JSON',
+                    isCircular: true,
                     onTap: _importBackup,
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 6),
                   MinimalIconButton(
                     icon: Icons.file_download_outlined,
                     tooltip: 'Export JSON',
+                    isCircular: true,
                     onTap: _exportBackup,
                   ),
                 ],
