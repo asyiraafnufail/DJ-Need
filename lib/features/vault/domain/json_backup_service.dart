@@ -17,12 +17,12 @@ class VaultBackupException implements Exception {
 }
 
 class JsonBackupService {
-  static const int currentSchemaVersion = 1;
+  static const int currentSchemaVersion = 2;
   static const String appIdentifier = 'DJNeed';
 
-  /// Serializes all [MashupPair] rows into a pretty-printed JSON backup string.
+  /// Serializes all [TrackIdea] rows into a pretty-printed JSON backup string.
   static String exportToJsonString(
-    List<MashupPair> pairs, {
+    List<TrackIdea> ideas, {
     DateTime? exportedAt,
   }) {
     final timestamp = (exportedAt ?? DateTime.now().toUtc()).toIso8601String();
@@ -30,13 +30,13 @@ class JsonBackupService {
       'app': appIdentifier,
       'schemaVersion': currentSchemaVersion,
       'exportedAt': timestamp,
-      'pairs': pairs.map(_pairToJson).toList(),
+      'ideas': ideas.map(_ideaToJson).toList(),
     };
     return const JsonEncoder.withIndent('  ').convert(payload);
   }
 
-  /// Parses and validates a JSON backup string into [MashupPair] instances.
-  static List<MashupPair> importFromJsonString(String jsonStr) {
+  /// Parses and validates a JSON backup string into [TrackIdea] instances.
+  static List<TrackIdea> importFromJsonString(String jsonStr) {
     final Object? decoded;
     try {
       decoded = jsonDecode(jsonStr);
@@ -48,25 +48,25 @@ class JsonBackupService {
       throw const VaultBackupException('Backup root must be a JSON object.');
     }
 
-    final rawPairs = decoded['pairs'];
-    if (rawPairs is! List) {
-      throw const VaultBackupException('Missing or invalid "pairs" list in backup.');
+    final rawIdeas = decoded['ideas'];
+    if (rawIdeas is! List) {
+      throw const VaultBackupException('Missing or invalid "ideas" list in backup.');
     }
 
-    final results = <MashupPair>[];
-    for (var i = 0; i < rawPairs.length; i++) {
-      final item = rawPairs[i];
+    final results = <TrackIdea>[];
+    for (var i = 0; i < rawIdeas.length; i++) {
+      final item = rawIdeas[i];
       if (item is! Map<String, dynamic>) {
-        throw VaultBackupException('Invalid pair entry at index $i.');
+        throw VaultBackupException('Invalid idea entry at index $i.');
       }
-      results.add(_pairFromJson(item, i));
+      results.add(_ideaFromJson(item, i));
     }
     return results;
   }
 
   /// Writes backup JSON to a temporary file and opens the OS share sheet.
-  static Future<File> exportAndShare(List<MashupPair> pairs) async {
-    final jsonContent = exportToJsonString(pairs);
+  static Future<File> exportAndShare(List<TrackIdea> ideas) async {
+    final jsonContent = exportToJsonString(ideas);
     final tempDir = await getTemporaryDirectory();
     final dateTag = DateTime.now()
         .toIso8601String()
@@ -84,7 +84,7 @@ class JsonBackupService {
   }
 
   /// Lets the user pick a local `.json` backup file and parses it.
-  static Future<List<MashupPair>?> pickAndImport() async {
+  static Future<List<TrackIdea>?> pickAndImport() async {
     final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowedExtensions: const ['json'],
@@ -99,68 +99,68 @@ class JsonBackupService {
     return importFromJsonString(raw);
   }
 
-  static Map<String, dynamic> _pairToJson(MashupPair pair) {
+  static Map<String, dynamic> _ideaToJson(TrackIdea idea) {
     return {
-      'id': pair.id,
-      'trackATitle': pair.trackATitle,
-      'trackAKey': pair.trackAKey,
-      'trackABpm': pair.trackABpm,
-      'trackBTitle': pair.trackBTitle,
-      'trackBKey': pair.trackBKey,
-      'trackBBpm': pair.trackBBpm,
-      'targetBpm': pair.targetBpm,
-      'pitchShiftSemitones': pair.pitchShiftSemitones,
-      'pitchShiftCents': pair.pitchShiftCents,
-      'notes': pair.notes,
-      'createdAt': pair.createdAt,
+      'id': idea.id,
+      'title': idea.title,
+      'artist': idea.artist,
+      'tag': idea.tag,
+      'bpm': idea.bpm,
+      'camelotKey': idea.camelotKey,
+      'notes': idea.notes,
+      'isDone': idea.isDone,
+      'createdAt': idea.createdAt,
     };
   }
 
-  static MashupPair _pairFromJson(Map<String, dynamic> map, int index) {
+  static TrackIdea _ideaFromJson(Map<String, dynamic> map, int index) {
     String requireString(String key) {
       final value = map[key];
       if (value is! String || value.isEmpty) {
-        throw VaultBackupException('Pair[$index] missing valid "$key".');
+        throw VaultBackupException('Idea[$index] missing valid "$key".');
       }
       return value;
     }
 
-    double requireDouble(String key) {
-      final value = map[key];
-      if (value is num && value.isFinite) return value.toDouble();
-      throw VaultBackupException('Pair[$index] missing valid numeric "$key".');
+    final rawBpm = map['bpm'];
+    final double? bpm;
+    if (rawBpm == null) {
+      bpm = null;
+    } else if (rawBpm is num && rawBpm.isFinite) {
+      bpm = rawBpm.toDouble();
+    } else {
+      throw VaultBackupException('Idea[$index] has invalid "bpm".');
     }
 
-    final rawTargetBpm = map['targetBpm'];
-    final double? targetBpm;
-    if (rawTargetBpm == null) {
-      targetBpm = null;
-    } else if (rawTargetBpm is num && rawTargetBpm.isFinite) {
-      targetBpm = rawTargetBpm.toDouble();
+    final rawKey = map['camelotKey'];
+    final String? camelotKey;
+    if (rawKey == null) {
+      camelotKey = null;
+    } else if (rawKey is String) {
+      camelotKey = rawKey.isEmpty ? null : rawKey;
     } else {
-      throw VaultBackupException('Pair[$index] has invalid "targetBpm".');
+      throw VaultBackupException('Idea[$index] has invalid "camelotKey".');
     }
 
     final rawCreatedAt = map['createdAt'];
     if (rawCreatedAt is! int) {
-      throw VaultBackupException('Pair[$index] missing valid integer "createdAt".');
+      throw VaultBackupException('Idea[$index] missing valid integer "createdAt".');
     }
 
+    final rawArtist = map['artist'];
+    final rawTag = map['tag'];
     final rawNotes = map['notes'];
-    final notes = rawNotes is String ? rawNotes : '';
+    final rawIsDone = map['isDone'];
 
-    return MashupPair(
+    return TrackIdea(
       id: requireString('id'),
-      trackATitle: requireString('trackATitle'),
-      trackAKey: requireString('trackAKey'),
-      trackABpm: requireDouble('trackABpm'),
-      trackBTitle: requireString('trackBTitle'),
-      trackBKey: requireString('trackBKey'),
-      trackBBpm: requireDouble('trackBBpm'),
-      targetBpm: targetBpm,
-      pitchShiftSemitones: requireDouble('pitchShiftSemitones'),
-      pitchShiftCents: requireDouble('pitchShiftCents'),
-      notes: notes,
+      title: requireString('title'),
+      artist: rawArtist is String ? rawArtist : '',
+      tag: (rawTag is String && rawTag.isNotEmpty) ? rawTag : 'Idea',
+      bpm: bpm,
+      camelotKey: camelotKey,
+      notes: rawNotes is String ? rawNotes : '',
+      isDone: rawIsDone is bool ? rawIsDone : false,
       createdAt: rawCreatedAt,
     );
   }

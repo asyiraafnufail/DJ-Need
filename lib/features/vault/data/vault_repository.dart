@@ -2,78 +2,71 @@ import 'package:drift/drift.dart';
 
 import '../../../core/database/app_database.dart';
 
+const List<String> kIdeaTags = ['Idea', 'Opener', 'Peak', 'Sample', 'Mashup'];
+
 class VaultRepository {
   VaultRepository(this._db);
 
   final AppDatabase _db;
 
-  Stream<List<MashupPair>> watchAllPairs() {
-    final query = _db.select(_db.mashupPairs)
+  Stream<List<TrackIdea>> watchAllIdeas() {
+    final query = _db.select(_db.trackIdeas)
       ..orderBy([
+        (t) => OrderingTerm(expression: t.isDone, mode: OrderingMode.asc),
         (t) => OrderingTerm(expression: t.createdAt, mode: OrderingMode.desc),
       ]);
     return query.watch();
   }
 
-  Future<List<MashupPair>> getAllPairs() {
-    final query = _db.select(_db.mashupPairs)
+  Future<List<TrackIdea>> getAllIdeas() {
+    final query = _db.select(_db.trackIdeas)
       ..orderBy([
+        (t) => OrderingTerm(expression: t.isDone, mode: OrderingMode.asc),
         (t) => OrderingTerm(expression: t.createdAt, mode: OrderingMode.desc),
       ]);
     return query.get();
   }
 
-  Future<void> upsertPair(MashupPair pair) {
-    return _db.into(_db.mashupPairs).insertOnConflictUpdate(pair);
+  Future<void> upsertIdea(TrackIdea idea) {
+    return _db.into(_db.trackIdeas).insertOnConflictUpdate(idea);
   }
 
-  Future<void> deletePair(String id) {
-    return (_db.delete(_db.mashupPairs)..where((t) => t.id.equals(id))).go();
+  Future<void> toggleDone(TrackIdea idea) {
+    return upsertIdea(idea.copyWith(isDone: !idea.isDone));
   }
 
-  Future<void> replaceAllPairs(List<MashupPair> pairs) async {
-    await _db.transaction(() async {
-      await _db.delete(_db.mashupPairs).go();
-      await _db.batch((batch) {
-        batch.insertAllOnConflictUpdate(_db.mashupPairs, pairs);
-      });
-    });
+  Future<void> deleteIdea(String id) {
+    return (_db.delete(_db.trackIdeas)..where((t) => t.id.equals(id))).go();
   }
 
-  Future<void> mergePairs(List<MashupPair> pairs) async {
+  Future<void> mergeIdeas(List<TrackIdea> ideas) async {
     await _db.batch((batch) {
-      batch.insertAllOnConflictUpdate(_db.mashupPairs, pairs);
+      batch.insertAllOnConflictUpdate(_db.trackIdeas, ideas);
     });
   }
 
-  /// Pure local filtering helper for search query, Camelot key, and BPM range.
-  static List<MashupPair> filterPairs(
-    List<MashupPair> pairs, {
+  static List<TrackIdea> filterIdeas(
+    List<TrackIdea> ideas, {
     String query = '',
-    String? keyFilter,
-    double? minBpm,
-    double? maxBpm,
+    String? tagFilter,
+    bool? doneFilter,
   }) {
     final q = query.trim().toLowerCase();
-    final keyUpper = keyFilter?.trim().toUpperCase();
+    final tagLower = tagFilter?.trim().toLowerCase();
 
-    return pairs.where((pair) {
+    return ideas.where((idea) {
+      if (doneFilter != null && idea.isDone != doneFilter) return false;
+
+      if (tagLower != null && tagLower.isNotEmpty) {
+        if (idea.tag.toLowerCase() != tagLower) return false;
+      }
+
       if (q.isNotEmpty) {
         final haystack =
-            '${pair.trackATitle} ${pair.trackBTitle} ${pair.notes} ${pair.trackAKey} ${pair.trackBKey}'
+            '${idea.title} ${idea.artist} ${idea.notes} ${idea.tag} ${idea.camelotKey ?? ''}'
                 .toLowerCase();
         if (!haystack.contains(q)) return false;
       }
-
-      if (keyUpper != null && keyUpper.isNotEmpty) {
-        final matchesKey = pair.trackAKey.toUpperCase() == keyUpper ||
-            pair.trackBKey.toUpperCase() == keyUpper;
-        if (!matchesKey) return false;
-      }
-
-      final refBpm = pair.targetBpm ?? pair.trackABpm;
-      if (minBpm != null && refBpm < minBpm) return false;
-      if (maxBpm != null && refBpm > maxBpm) return false;
 
       return true;
     }).toList();

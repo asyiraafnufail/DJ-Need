@@ -18,11 +18,21 @@ class VaultScreen extends ConsumerStatefulWidget {
   ConsumerState<VaultScreen> createState() => _VaultScreenState();
 }
 
+enum _StatusFilter {
+  all('All', null),
+  todo('Todo', false),
+  done('Done', true);
+
+  const _StatusFilter(this.label, this.doneValue);
+  final String label;
+  final bool? doneValue;
+}
+
 class _VaultScreenState extends ConsumerState<VaultScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
-  String? _keyFilter;
-  _BpmFilterPreset _bpmPreset = _BpmFilterPreset.all;
+  _StatusFilter _statusFilter = _StatusFilter.all;
+  String? _tagFilter;
 
   @override
   void dispose() {
@@ -32,11 +42,11 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
 
   Future<void> _exportBackup() async {
     try {
-      final pairs = await ref.read(vaultRepositoryProvider).getAllPairs();
-      await JsonBackupService.exportAndShare(pairs);
+      final ideas = await ref.read(vaultRepositoryProvider).getAllIdeas();
+      await JsonBackupService.exportAndShare(ideas);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Exported ${pairs.length} pair(s) to JSON.')),
+          SnackBar(content: Text('Exported ${ideas.length} idea(s) to JSON.')),
         );
       }
     } catch (e) {
@@ -53,10 +63,10 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
       final imported = await JsonBackupService.pickAndImport();
       if (imported == null) return;
 
-      await ref.read(vaultRepositoryProvider).mergePairs(imported);
+      await ref.read(vaultRepositoryProvider).mergeIdeas(imported);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Imported ${imported.length} pair(s).')),
+          SnackBar(content: Text('Imported ${imported.length} idea(s).')),
         );
       }
     } catch (e) {
@@ -68,32 +78,32 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
     }
   }
 
-  Future<void> _openPairEditor({MashupPair? existing}) async {
+  Future<void> _openEditor({TrackIdea? existing}) async {
     HapticFeedback.selectionClick();
-    final result = await showModalBottomSheet<MashupPair>(
+    final result = await showModalBottomSheet<TrackIdea>(
       context: context,
       isScrollControlled: true,
       backgroundColor: AppTheme.bgCard,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (ctx) => _PairEditorSheet(existing: existing),
+      builder: (ctx) => _IdeaEditorSheet(existing: existing),
     );
     if (result != null) {
-      await ref.read(vaultRepositoryProvider).upsertPair(result);
+      await ref.read(vaultRepositoryProvider).upsertIdea(result);
     }
   }
 
-  Future<void> _confirmDelete(MashupPair pair) async {
+  Future<void> _confirmDelete(TrackIdea idea) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text(
-          'Delete pair?',
+          'Delete idea?',
           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
         ),
         content: Text(
-          'Remove "${pair.trackATitle} × ${pair.trackBTitle}" from Vault?',
+          'Remove "${idea.title}" from Vault?',
           style: const TextStyle(color: AppTheme.textSecondary),
         ),
         actions: [
@@ -105,7 +115,9 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
             style: FilledButton.styleFrom(
               backgroundColor: AppTheme.accentDanger,
               foregroundColor: AppTheme.textPrimary,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+              ),
             ),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Delete', style: TextStyle(fontWeight: FontWeight.w600)),
@@ -114,25 +126,94 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
       ),
     );
     if (confirmed == true) {
-      await ref.read(vaultRepositoryProvider).deletePair(pair.id);
+      await ref.read(vaultRepositoryProvider).deleteIdea(idea.id);
     }
   }
 
-  Future<void> _pickKeyFilter() async {
-    final current = _keyFilter != null ? CamelotMath.fromCamelot(_keyFilter!) : null;
-    final selected = await showCamelotKeyPicker(
-      context,
-      initialKey: current,
-      title: 'Filter by Key',
+  Future<void> _pickTagFilter() async {
+    final selected = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: AppTheme.bgCard,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppTheme.pagePadding,
+              12,
+              AppTheme.pagePadding,
+              16,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppTheme.border,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                const Center(
+                  child: Text(
+                    'Filter by Tag',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Wrap(
+                  spacing: AppTheme.gridGap,
+                  runSpacing: AppTheme.gridGap,
+                  alignment: WrapAlignment.center,
+                  children: kIdeaTags.map((tag) {
+                    final active = _tagFilter == tag;
+                    return GestureDetector(
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        Navigator.pop(ctx, tag);
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: active ? AppTheme.bgPillActive : AppTheme.bgElevated,
+                          borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+                          border: Border.all(
+                            color: active ? AppTheme.textSecondary : AppTheme.border,
+                          ),
+                        ),
+                        child: Text(
+                          tag,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                            color: active ? AppTheme.textPrimary : AppTheme.textSecondary,
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
     if (selected != null) {
-      setState(() => _keyFilter = selected.camelot);
+      setState(() => _tagFilter = selected);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final pairsAsync = ref.watch(mashupPairsStreamProvider);
+    final ideasAsync = ref.watch(trackIdeasStreamProvider);
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -168,7 +249,7 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
                     TextField(
                       controller: _searchController,
                       decoration: InputDecoration(
-                        hintText: 'Search tracks, keys, or notes',
+                        hintText: 'Search tracks, artists, or notes',
                         prefixIcon: const Icon(
                           Icons.search_rounded,
                           size: 19,
@@ -190,21 +271,21 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
                     Row(
                       children: [
                         Expanded(
-                          child: PillSegmentedControl<_BpmFilterPreset>(
-                            values: _BpmFilterPreset.values,
-                            selected: _bpmPreset,
-                            labelBuilder: (p) => p.label,
-                            onSelected: (p) => setState(() => _bpmPreset = p),
+                          child: PillSegmentedControl<_StatusFilter>(
+                            values: _StatusFilter.values,
+                            selected: _statusFilter,
+                            labelBuilder: (s) => s.label,
+                            onSelected: (s) => setState(() => _statusFilter = s),
                           ),
                         ),
                         const SizedBox(width: AppTheme.gridGap),
-                        _KeyFilterButton(
-                          keyFilter: _keyFilter,
+                        _TagFilterButton(
+                          tagFilter: _tagFilter,
                           onTap: () {
-                            if (_keyFilter != null) {
-                              setState(() => _keyFilter = null);
+                            if (_tagFilter != null) {
+                              setState(() => _tagFilter = null);
                             } else {
-                              _pickKeyFilter();
+                              _pickTagFilter();
                             }
                           },
                         ),
@@ -214,24 +295,23 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
                 ),
               ),
               Expanded(
-                child: pairsAsync.when(
+                child: ideasAsync.when(
                   loading: () => const Center(child: CircularProgressIndicator()),
                   error: (err, _) => Center(child: Text('Error loading vault: $err')),
-                  data: (allPairs) {
-                    final filtered = VaultRepository.filterPairs(
-                      allPairs,
+                  data: (allIdeas) {
+                    final filtered = VaultRepository.filterIdeas(
+                      allIdeas,
                       query: _searchQuery,
-                      keyFilter: _keyFilter,
-                      minBpm: _bpmPreset.minBpm,
-                      maxBpm: _bpmPreset.maxBpm,
+                      tagFilter: _tagFilter,
+                      doneFilter: _statusFilter.doneValue,
                     );
 
-                    if (allPairs.isEmpty) {
+                    if (allIdeas.isEmpty) {
                       return _EmptyVaultState(
-                        title: 'No pairs saved',
+                        title: 'No ideas yet',
                         subtitle:
-                            'Save Track A and Track B pairs with target BPM, pitch shift, and transition notes.',
-                        onAction: () => _openPairEditor(),
+                            'Quickly jot down tracks, samples, or setlist ideas before you forget.',
+                        onAction: () => _openEditor(),
                       );
                     }
                     if (filtered.isEmpty) {
@@ -249,13 +329,17 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
                         152,
                       ),
                       itemCount: filtered.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: AppTheme.sectionGap),
+                      separatorBuilder: (_, __) => const SizedBox(height: AppTheme.gridGap),
                       itemBuilder: (context, index) {
-                        final pair = filtered[index];
-                        return _MashupPairCard(
-                          pair: pair,
-                          onEdit: () => _openPairEditor(existing: pair),
-                          onDelete: () => _confirmDelete(pair),
+                        final idea = filtered[index];
+                        return _IdeaCard(
+                          idea: idea,
+                          onToggleDone: () {
+                            HapticFeedback.selectionClick();
+                            ref.read(vaultRepositoryProvider).toggleDone(idea);
+                          },
+                          onEdit: () => _openEditor(existing: idea),
+                          onDelete: () => _confirmDelete(idea),
                         );
                       },
                     );
@@ -264,7 +348,7 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
               ),
             ],
           ),
-          if (pairsAsync.valueOrNull?.isNotEmpty == true)
+          if (ideasAsync.valueOrNull?.isNotEmpty == true)
             Positioned(
               right: AppTheme.pagePadding,
               bottom: 0,
@@ -281,10 +365,10 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
                         borderRadius: BorderRadius.circular(AppTheme.radiusPill),
                       ),
                     ),
-                    onPressed: () => _openPairEditor(),
+                    onPressed: () => _openEditor(),
                     icon: const Icon(Icons.add_rounded, size: 19),
                     label: const Text(
-                      'New Pair',
+                      'Add Idea',
                       style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
                     ),
                   ),
@@ -297,18 +381,18 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
   }
 }
 
-class _KeyFilterButton extends StatelessWidget {
-  const _KeyFilterButton({
-    required this.keyFilter,
+class _TagFilterButton extends StatelessWidget {
+  const _TagFilterButton({
+    required this.tagFilter,
     required this.onTap,
   });
 
-  final String? keyFilter;
+  final String? tagFilter;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final isActive = keyFilter != null;
+    final isActive = tagFilter != null;
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -329,7 +413,7 @@ class _KeyFilterButton extends StatelessWidget {
           ),
         ),
         child: Text(
-          isActive ? '$keyFilter ×' : 'Key',
+          isActive ? '$tagFilter ×' : 'Tag',
           style: TextStyle(
             fontSize: 12,
             fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
@@ -339,18 +423,6 @@ class _KeyFilterButton extends StatelessWidget {
       ),
     );
   }
-}
-
-enum _BpmFilterPreset {
-  all('All', null, null),
-  slow('68–109', 68, 109.99),
-  house('110–132', 110, 132.99),
-  fast('133+', 133, null);
-
-  const _BpmFilterPreset(this.label, this.minBpm, this.maxBpm);
-  final String label;
-  final double? minBpm;
-  final double? maxBpm;
 }
 
 class _EmptyVaultState extends StatelessWidget {
@@ -367,7 +439,12 @@ class _EmptyVaultState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 110),
+      padding: const EdgeInsets.fromLTRB(
+        AppTheme.pagePadding,
+        8,
+        AppTheme.pagePadding,
+        110,
+      ),
       child: SurfaceCard(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
         child: Column(
@@ -381,7 +458,7 @@ class _EmptyVaultState extends StatelessWidget {
                 borderRadius: BorderRadius.circular(16),
               ),
               child: const Icon(
-                Icons.layers_rounded,
+                Icons.bookmark_border_rounded,
                 size: 26,
                 color: AppTheme.textSecondary,
               ),
@@ -403,19 +480,22 @@ class _EmptyVaultState extends StatelessWidget {
             ),
             if (onAction != null) ...[
               const SizedBox(height: 18),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppTheme.textPrimary,
-                  foregroundColor: AppTheme.bgScaffold,
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+              SizedBox(
+                height: AppTheme.controlHeight,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppTheme.textPrimary,
+                    foregroundColor: AppTheme.bgScaffold,
+                    padding: const EdgeInsets.symmetric(horizontal: 22),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+                    ),
                   ),
-                ),
-                onPressed: onAction,
-                child: const Text(
-                  'Add Pair',
-                  style: TextStyle(fontWeight: FontWeight.w600),
+                  onPressed: onAction,
+                  child: const Text(
+                    'Add Idea',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
                 ),
               ),
             ],
@@ -426,119 +506,141 @@ class _EmptyVaultState extends StatelessWidget {
   }
 }
 
-class _MashupPairCard extends StatelessWidget {
-  const _MashupPairCard({
-    required this.pair,
+Color _tagColor(String tag) {
+  switch (tag) {
+    case 'Opener':
+      return AppTheme.accentSage;
+    case 'Peak':
+      return AppTheme.accentSand;
+    case 'Sample':
+      return AppTheme.accentSlate;
+    case 'Mashup':
+      return AppTheme.accentMutedViolet;
+    default:
+      return AppTheme.textSecondary;
+  }
+}
+
+class _IdeaCard extends StatelessWidget {
+  const _IdeaCard({
+    required this.idea,
+    required this.onToggleDone,
     required this.onEdit,
     required this.onDelete,
   });
 
-  final MashupPair pair;
+  final TrackIdea idea;
+  final VoidCallback onToggleDone;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
-    final shiftSign = pair.pitchShiftSemitones > 0 ? '+' : '';
-    final shiftLabel =
-        '$shiftSign${pair.pitchShiftSemitones.toStringAsFixed(0)} st ($shiftSign${pair.pitchShiftCents.toStringAsFixed(0)}¢)';
+    final hasMeta = idea.bpm != null || (idea.camelotKey?.isNotEmpty ?? false);
 
     return InkWell(
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(AppTheme.radiusCard),
       onTap: onEdit,
       child: SurfaceCard(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onToggleDone,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 2, right: 12),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  width: 22,
+                  height: 22,
+                  decoration: BoxDecoration(
+                    color: idea.isDone ? AppTheme.textPrimary : Colors.transparent,
+                    borderRadius: BorderRadius.circular(7),
+                    border: Border.all(
+                      color: idea.isDone ? AppTheme.textPrimary : AppTheme.border,
+                      width: 1.5,
+                    ),
+                  ),
+                  child: idea.isDone
+                      ? const Icon(
+                          Icons.check_rounded,
+                          size: 15,
+                          color: AppTheme.bgScaffold,
+                        )
+                      : null,
+                ),
+              ),
+            ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    idea.title,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: idea.isDone ? AppTheme.textMuted : AppTheme.textPrimary,
+                      decoration: idea.isDone ? TextDecoration.lineThrough : null,
+                    ),
+                  ),
+                  if (idea.artist.trim().isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      idea.artist,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: idea.isDone ? AppTheme.textMuted : AppTheme.textSecondary,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      Text(
-                        pair.trackATitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '${pair.trackAKey} · ${pair.trackABpm.toStringAsFixed(1)} BPM',
-                        style: AppTheme.monoReadout.copyWith(
-                          fontSize: 12,
-                          color: AppTheme.textSecondary,
+                      MinimalTag(label: idea.tag, color: _tagColor(idea.tag)),
+                      if (hasMeta)
+                        Text(
+                          [
+                            if (idea.bpm != null) '${idea.bpm!.toStringAsFixed(1)} BPM',
+                            if (idea.camelotKey != null && idea.camelotKey!.isNotEmpty)
+                              idea.camelotKey!,
+                          ].join(' · '),
+                          style: AppTheme.monoReadout.copyWith(
+                            fontSize: 11.5,
+                            color: AppTheme.textSecondary,
+                          ),
                         ),
-                      ),
                     ],
                   ),
-                ),
-                IconButton(
-                  visualDensity: VisualDensity.compact,
-                  tooltip: 'Delete pair',
-                  onPressed: onDelete,
-                  icon: const Icon(
-                    Icons.delete_outline_rounded,
-                    color: AppTheme.textMuted,
-                    size: 19,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            InsetBox(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              borderRadius: 12,
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 6,
-                children: [
-                  if (pair.targetBpm != null)
-                    MinimalTag(
-                      label: 'Target ${pair.targetBpm!.toStringAsFixed(1)} BPM',
-                      color: AppTheme.accentSage,
+                  if (idea.notes.trim().isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      idea.notes,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: AppTheme.textSecondary,
+                        height: 1.35,
+                      ),
                     ),
-                  MinimalTag(
-                    label: 'Shift $shiftLabel',
-                    color: AppTheme.accentSand,
-                  ),
+                  ],
                 ],
               ),
             ),
-            const SizedBox(height: 10),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  pair.trackBTitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  '${pair.trackBKey} · ${pair.trackBBpm.toStringAsFixed(1)} BPM',
-                  style: AppTheme.monoReadout.copyWith(
-                    fontSize: 12,
-                    color: AppTheme.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-            if (pair.notes.trim().isNotEmpty) ...[
-              const SizedBox(height: 12),
-              const Divider(),
-              const SizedBox(height: 10),
-              Text(
-                pair.notes,
-                style: const TextStyle(
-                  fontSize: 12.5,
-                  color: AppTheme.textSecondary,
-                  height: 1.4,
-                ),
+            IconButton(
+              visualDensity: VisualDensity.compact,
+              tooltip: 'Delete idea',
+              onPressed: onDelete,
+              icon: const Icon(
+                Icons.delete_outline_rounded,
+                color: AppTheme.textMuted,
+                size: 19,
               ),
-            ],
+            ),
           ],
         ),
       ),
@@ -546,80 +648,67 @@ class _MashupPairCard extends StatelessWidget {
   }
 }
 
-class _PairEditorSheet extends StatefulWidget {
-  const _PairEditorSheet({this.existing});
-  final MashupPair? existing;
+class _IdeaEditorSheet extends StatefulWidget {
+  const _IdeaEditorSheet({this.existing});
+  final TrackIdea? existing;
 
   @override
-  State<_PairEditorSheet> createState() => _PairEditorSheetState();
+  State<_IdeaEditorSheet> createState() => _IdeaEditorSheetState();
 }
 
-class _PairEditorSheetState extends State<_PairEditorSheet> {
+class _IdeaEditorSheetState extends State<_IdeaEditorSheet> {
   final _formKey = GlobalKey<FormState>();
-  late final TextEditingController _aTitle;
-  late final TextEditingController _aBpm;
-  late final TextEditingController _bTitle;
-  late final TextEditingController _bBpm;
-  late final TextEditingController _targetBpm;
+  late final TextEditingController _title;
+  late final TextEditingController _artist;
+  late final TextEditingController _bpm;
   late final TextEditingController _notes;
-  late MusicalKey _aKey;
-  late MusicalKey _bKey;
+  late String _tag;
+  MusicalKey? _camelotKey;
 
   @override
   void initState() {
     super.initState();
     final e = widget.existing;
-    _aTitle = TextEditingController(text: e?.trackATitle ?? '');
-    _aBpm = TextEditingController(text: e != null ? e.trackABpm.toStringAsFixed(1) : '124.0');
-    _bTitle = TextEditingController(text: e?.trackBTitle ?? '');
-    _bBpm = TextEditingController(text: e != null ? e.trackBBpm.toStringAsFixed(1) : '126.0');
-    _targetBpm = TextEditingController(
-      text: e?.targetBpm != null ? e!.targetBpm!.toStringAsFixed(1) : '',
+    _title = TextEditingController(text: e?.title ?? '');
+    _artist = TextEditingController(text: e?.artist ?? '');
+    _bpm = TextEditingController(
+      text: e?.bpm != null ? e!.bpm!.toStringAsFixed(1) : '',
     );
     _notes = TextEditingController(text: e?.notes ?? '');
-    _aKey = (e != null ? CamelotMath.fromCamelot(e.trackAKey) : null) ??
-        CamelotMath.fromCamelot('9A')!;
-    _bKey = (e != null ? CamelotMath.fromCamelot(e.trackBKey) : null) ??
-        CamelotMath.fromCamelot('10A')!;
+    _tag = e?.tag ?? 'Idea';
+    _camelotKey = (e?.camelotKey != null) ? CamelotMath.fromCamelot(e!.camelotKey!) : null;
   }
 
   @override
   void dispose() {
-    _aTitle.dispose();
-    _aBpm.dispose();
-    _bTitle.dispose();
-    _bBpm.dispose();
-    _targetBpm.dispose();
+    _title.dispose();
+    _artist.dispose();
+    _bpm.dispose();
     _notes.dispose();
     super.dispose();
   }
 
   void _save() {
     if (!_formKey.currentState!.validate()) return;
-    final shift = CamelotMath.calculateShortestPitchShift(_aKey, _bKey);
-    final rawTarget = _targetBpm.text.trim();
-    final target = rawTarget.isEmpty ? null : double.tryParse(rawTarget);
+    final rawBpm = _bpm.text.trim();
+    final parsedBpm = rawBpm.isEmpty ? null : double.tryParse(rawBpm);
 
-    final pair = MashupPair(
+    final idea = TrackIdea(
       id: widget.existing?.id ?? const Uuid().v4(),
-      trackATitle: _aTitle.text.trim(),
-      trackAKey: _aKey.camelot,
-      trackABpm: double.parse(_aBpm.text.trim()),
-      trackBTitle: _bTitle.text.trim(),
-      trackBKey: _bKey.camelot,
-      trackBBpm: double.parse(_bBpm.text.trim()),
-      targetBpm: target,
-      pitchShiftSemitones: shift.semitones.toDouble(),
-      pitchShiftCents: shift.cents.toDouble(),
+      title: _title.text.trim(),
+      artist: _artist.text.trim(),
+      tag: _tag,
+      bpm: parsedBpm,
+      camelotKey: _camelotKey?.camelot,
       notes: _notes.text.trim(),
+      isDone: widget.existing?.isDone ?? false,
       createdAt: widget.existing?.createdAt ?? DateTime.now().millisecondsSinceEpoch,
     );
-    Navigator.pop(context, pair);
+    Navigator.pop(context, idea);
   }
 
   @override
   Widget build(BuildContext context) {
-    final shift = CamelotMath.calculateShortestPitchShift(_aKey, _bKey);
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
     return Padding(
@@ -649,63 +738,72 @@ class _PairEditorSheetState extends State<_PairEditorSheet> {
               const SizedBox(height: 14),
               Center(
                 child: Text(
-                  widget.existing == null ? 'New Pair' : 'Edit Pair',
+                  widget.existing == null ? 'New Idea' : 'Edit Idea',
                   style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                 ),
               ),
               const SizedBox(height: 16),
               TextFormField(
-                controller: _aTitle,
-                decoration: const InputDecoration(labelText: 'Track A Title'),
+                controller: _title,
+                autofocus: widget.existing == null,
+                decoration: const InputDecoration(
+                  labelText: 'Track / Idea',
+                  hintText: 'e.g. Delilah (pull me out of this)',
+                ),
                 validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
               ),
               const SizedBox(height: AppTheme.gridGap),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Expanded(
-                    flex: 5,
-                    child: MinimalKeyButton(
-                      label: 'Key A',
-                      selectedKey: _aKey,
-                      onSelected: (k) => setState(() => _aKey = k),
-                    ),
-                  ),
-                  const SizedBox(width: AppTheme.gridGap),
-                  Expanded(
-                    flex: 4,
-                    child: SizedBox(
-                      height: AppTheme.keyButtonHeight,
-                      child: TextFormField(
-                        controller: _aBpm,
-                        expands: true,
-                        maxLines: null,
-                        textAlignVertical: TextAlignVertical.center,
-                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        style: AppTheme.monoReadout.copyWith(fontSize: 16),
-                        decoration: const InputDecoration(labelText: 'BPM A'),
-                        validator: (v) => double.tryParse(v ?? '') == null ? 'Invalid' : null,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppTheme.elementGap),
               TextFormField(
-                controller: _bTitle,
-                decoration: const InputDecoration(labelText: 'Track B Title'),
-                validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
+                controller: _artist,
+                decoration: const InputDecoration(
+                  labelText: 'Artist (optional)',
+                ),
               ),
-              const SizedBox(height: AppTheme.gridGap),
+              const SizedBox(height: AppTheme.elementGap),
+              const Text('Tag', style: AppTheme.caption),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: kIdeaTags.map((tag) {
+                  final active = _tag == tag;
+                  return GestureDetector(
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      setState(() => _tag = tag);
+                    },
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 140),
+                      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: active ? AppTheme.bgPillActive : AppTheme.bgElevated,
+                        borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+                        border: Border.all(
+                          color: active ? AppTheme.textSecondary : AppTheme.border,
+                        ),
+                      ),
+                      child: Text(
+                        tag,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                          color: active ? AppTheme.textPrimary : AppTheme.textSecondary,
+                        ),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: AppTheme.elementGap),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Expanded(
                     flex: 5,
-                    child: MinimalKeyButton(
-                      label: 'Key B',
-                      selectedKey: _bKey,
-                      onSelected: (k) => setState(() => _bKey = k),
+                    child: _OptionalKeyButton(
+                      selectedKey: _camelotKey,
+                      onSelected: (k) => setState(() => _camelotKey = k),
+                      onClear: () => setState(() => _camelotKey = null),
                     ),
                   ),
                   const SizedBox(width: AppTheme.gridGap),
@@ -714,38 +812,13 @@ class _PairEditorSheetState extends State<_PairEditorSheet> {
                     child: SizedBox(
                       height: AppTheme.keyButtonHeight,
                       child: TextFormField(
-                        controller: _bBpm,
+                        controller: _bpm,
                         expands: true,
                         maxLines: null,
                         textAlignVertical: TextAlignVertical.center,
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
                         style: AppTheme.monoReadout.copyWith(fontSize: 16),
-                        decoration: const InputDecoration(labelText: 'BPM B'),
-                        validator: (v) => double.tryParse(v ?? '') == null ? 'Invalid' : null,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppTheme.elementGap),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      controller: _targetBpm,
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      style: AppTheme.monoReadout.copyWith(fontSize: 15),
-                      decoration: const InputDecoration(labelText: 'Target BPM (optional)'),
-                    ),
-                  ),
-                  const SizedBox(width: AppTheme.gridGap),
-                  InsetBox(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                    child: Text(
-                      '${shift.formattedSemitones} · ${shift.formattedCents}',
-                      style: AppTheme.monoReadout.copyWith(
-                        fontSize: 12.5,
-                        color: AppTheme.accentSand,
+                        decoration: const InputDecoration(labelText: 'BPM (opt)'),
                       ),
                     ),
                   ),
@@ -756,8 +829,8 @@ class _PairEditorSheetState extends State<_PairEditorSheet> {
                 controller: _notes,
                 maxLines: 3,
                 decoration: const InputDecoration(
-                  labelText: 'Transition Notes',
-                  hintText: 'Swap bass at 01:45, loop vocal 02:10',
+                  labelText: 'Notes (optional)',
+                  hintText: 'Good opener, check drop at 01:30',
                 ),
               ),
               const SizedBox(height: 16),
@@ -773,11 +846,83 @@ class _PairEditorSheetState extends State<_PairEditorSheet> {
                   ),
                   onPressed: _save,
                   child: const Text(
-                    'Save Pair',
+                    'Save',
                     style: TextStyle(fontWeight: FontWeight.w600),
                   ),
                 ),
               ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _OptionalKeyButton extends StatelessWidget {
+  const _OptionalKeyButton({
+    required this.selectedKey,
+    required this.onSelected,
+    required this.onClear,
+  });
+
+  final MusicalKey? selectedKey;
+  final ValueChanged<MusicalKey> onSelected;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppTheme.bgElevated,
+      borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+        onTap: () async {
+          HapticFeedback.selectionClick();
+          final picked = await showCamelotKeyPicker(
+            context,
+            initialKey: selectedKey,
+            title: 'Key (optional)',
+          );
+          if (picked != null) onSelected(picked);
+        },
+        child: Container(
+          height: AppTheme.keyButtonHeight,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+            border: Border.all(color: AppTheme.border),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Key (opt)', style: AppTheme.caption.copyWith(fontSize: 10.5)),
+                    const SizedBox(height: 2),
+                    Text(
+                      selectedKey == null
+                          ? 'None'
+                          : '${selectedKey!.camelot} · ${selectedKey!.standardName}',
+                      style: AppTheme.monoReadout.copyWith(
+                        fontSize: 15,
+                        color: selectedKey == null
+                            ? AppTheme.textMuted
+                            : AppTheme.textPrimary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (selectedKey != null)
+                GestureDetector(
+                  onTap: onClear,
+                  child: const Icon(Icons.close_rounded, size: 16, color: AppTheme.textMuted),
+                )
+              else
+                const Icon(Icons.unfold_more_rounded, size: 14, color: AppTheme.textMuted),
             ],
           ),
         ),

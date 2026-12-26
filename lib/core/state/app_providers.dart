@@ -21,8 +21,8 @@ final vaultRepositoryProvider = Provider<VaultRepository>((ref) {
   return VaultRepository(ref.watch(appDatabaseProvider));
 });
 
-final mashupPairsStreamProvider = StreamProvider<List<MashupPair>>((ref) {
-  return ref.watch(vaultRepositoryProvider).watchAllPairs();
+final trackIdeasStreamProvider = StreamProvider<List<TrackIdea>>((ref) {
+  return ref.watch(vaultRepositoryProvider).watchAllIdeas();
 });
 
 final analysisCacheRepositoryProvider = Provider<AnalysisCacheRepository>((ref) {

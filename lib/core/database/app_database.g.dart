@@ -591,12 +591,12 @@ class AnalysisCacheCompanion extends UpdateCompanion<AnalysisCacheEntry> {
   }
 }
 
-class $MashupPairsTable extends MashupPairs
-    with TableInfo<$MashupPairsTable, MashupPair> {
+class $TrackIdeasTable extends TrackIdeas
+    with TableInfo<$TrackIdeasTable, TrackIdea> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
-  $MashupPairsTable(this.attachedDatabase, [this._alias]);
+  $TrackIdeasTable(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
@@ -606,104 +606,54 @@ class $MashupPairsTable extends MashupPairs
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _trackATitleMeta = const VerificationMeta(
-    'trackATitle',
-  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
   @override
-  late final GeneratedColumn<String> trackATitle = GeneratedColumn<String>(
-    'track_a_title',
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
     aliasedName,
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _trackAKeyMeta = const VerificationMeta(
-    'trackAKey',
-  );
+  static const VerificationMeta _artistMeta = const VerificationMeta('artist');
   @override
-  late final GeneratedColumn<String> trackAKey = GeneratedColumn<String>(
-    'track_a_key',
+  late final GeneratedColumn<String> artist = GeneratedColumn<String>(
+    'artist',
     aliasedName,
     false,
     type: DriftSqlType.string,
-    requiredDuringInsert: true,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
   );
-  static const VerificationMeta _trackABpmMeta = const VerificationMeta(
-    'trackABpm',
-  );
+  static const VerificationMeta _tagMeta = const VerificationMeta('tag');
   @override
-  late final GeneratedColumn<double> trackABpm = GeneratedColumn<double>(
-    'track_a_bpm',
-    aliasedName,
-    false,
-    type: DriftSqlType.double,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _trackBTitleMeta = const VerificationMeta(
-    'trackBTitle',
-  );
-  @override
-  late final GeneratedColumn<String> trackBTitle = GeneratedColumn<String>(
-    'track_b_title',
+  late final GeneratedColumn<String> tag = GeneratedColumn<String>(
+    'tag',
     aliasedName,
     false,
     type: DriftSqlType.string,
-    requiredDuringInsert: true,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('Idea'),
   );
-  static const VerificationMeta _trackBKeyMeta = const VerificationMeta(
-    'trackBKey',
-  );
+  static const VerificationMeta _bpmMeta = const VerificationMeta('bpm');
   @override
-  late final GeneratedColumn<String> trackBKey = GeneratedColumn<String>(
-    'track_b_key',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _trackBBpmMeta = const VerificationMeta(
-    'trackBBpm',
-  );
-  @override
-  late final GeneratedColumn<double> trackBBpm = GeneratedColumn<double>(
-    'track_b_bpm',
-    aliasedName,
-    false,
-    type: DriftSqlType.double,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _targetBpmMeta = const VerificationMeta(
-    'targetBpm',
-  );
-  @override
-  late final GeneratedColumn<double> targetBpm = GeneratedColumn<double>(
-    'target_bpm',
+  late final GeneratedColumn<double> bpm = GeneratedColumn<double>(
+    'bpm',
     aliasedName,
     true,
     type: DriftSqlType.double,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _pitchShiftSemitonesMeta =
-      const VerificationMeta('pitchShiftSemitones');
-  @override
-  late final GeneratedColumn<double> pitchShiftSemitones =
-      GeneratedColumn<double>(
-        'pitch_shift_semitones',
-        aliasedName,
-        false,
-        type: DriftSqlType.double,
-        requiredDuringInsert: true,
-      );
-  static const VerificationMeta _pitchShiftCentsMeta = const VerificationMeta(
-    'pitchShiftCents',
+  static const VerificationMeta _camelotKeyMeta = const VerificationMeta(
+    'camelotKey',
   );
   @override
-  late final GeneratedColumn<double> pitchShiftCents = GeneratedColumn<double>(
-    'pitch_shift_cents',
+  late final GeneratedColumn<String> camelotKey = GeneratedColumn<String>(
+    'camelot_key',
     aliasedName,
-    false,
-    type: DriftSqlType.double,
-    requiredDuringInsert: true,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
   );
   static const VerificationMeta _notesMeta = const VerificationMeta('notes');
   @override
@@ -714,6 +664,19 @@ class $MashupPairsTable extends MashupPairs
     type: DriftSqlType.string,
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _isDoneMeta = const VerificationMeta('isDone');
+  @override
+  late final GeneratedColumn<bool> isDone = GeneratedColumn<bool>(
+    'is_done',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_done" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
   );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
@@ -729,26 +692,23 @@ class $MashupPairsTable extends MashupPairs
   @override
   List<GeneratedColumn> get $columns => [
     id,
-    trackATitle,
-    trackAKey,
-    trackABpm,
-    trackBTitle,
-    trackBKey,
-    trackBBpm,
-    targetBpm,
-    pitchShiftSemitones,
-    pitchShiftCents,
+    title,
+    artist,
+    tag,
+    bpm,
+    camelotKey,
     notes,
+    isDone,
     createdAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
-  static const String $name = 'mashup_pairs';
+  static const String $name = 'track_ideas';
   @override
   VerificationContext validateIntegrity(
-    Insertable<MashupPair> instance, {
+    Insertable<TrackIdea> instance, {
     bool isInserting = false,
   }) {
     final context = VerificationContext();
@@ -758,92 +718,48 @@ class $MashupPairsTable extends MashupPairs
     } else if (isInserting) {
       context.missing(_idMeta);
     }
-    if (data.containsKey('track_a_title')) {
+    if (data.containsKey('title')) {
       context.handle(
-        _trackATitleMeta,
-        trackATitle.isAcceptableOrUnknown(
-          data['track_a_title']!,
-          _trackATitleMeta,
-        ),
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
       );
     } else if (isInserting) {
-      context.missing(_trackATitleMeta);
+      context.missing(_titleMeta);
     }
-    if (data.containsKey('track_a_key')) {
+    if (data.containsKey('artist')) {
       context.handle(
-        _trackAKeyMeta,
-        trackAKey.isAcceptableOrUnknown(data['track_a_key']!, _trackAKeyMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_trackAKeyMeta);
-    }
-    if (data.containsKey('track_a_bpm')) {
-      context.handle(
-        _trackABpmMeta,
-        trackABpm.isAcceptableOrUnknown(data['track_a_bpm']!, _trackABpmMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_trackABpmMeta);
-    }
-    if (data.containsKey('track_b_title')) {
-      context.handle(
-        _trackBTitleMeta,
-        trackBTitle.isAcceptableOrUnknown(
-          data['track_b_title']!,
-          _trackBTitleMeta,
-        ),
-      );
-    } else if (isInserting) {
-      context.missing(_trackBTitleMeta);
-    }
-    if (data.containsKey('track_b_key')) {
-      context.handle(
-        _trackBKeyMeta,
-        trackBKey.isAcceptableOrUnknown(data['track_b_key']!, _trackBKeyMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_trackBKeyMeta);
-    }
-    if (data.containsKey('track_b_bpm')) {
-      context.handle(
-        _trackBBpmMeta,
-        trackBBpm.isAcceptableOrUnknown(data['track_b_bpm']!, _trackBBpmMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_trackBBpmMeta);
-    }
-    if (data.containsKey('target_bpm')) {
-      context.handle(
-        _targetBpmMeta,
-        targetBpm.isAcceptableOrUnknown(data['target_bpm']!, _targetBpmMeta),
+        _artistMeta,
+        artist.isAcceptableOrUnknown(data['artist']!, _artistMeta),
       );
     }
-    if (data.containsKey('pitch_shift_semitones')) {
+    if (data.containsKey('tag')) {
       context.handle(
-        _pitchShiftSemitonesMeta,
-        pitchShiftSemitones.isAcceptableOrUnknown(
-          data['pitch_shift_semitones']!,
-          _pitchShiftSemitonesMeta,
-        ),
+        _tagMeta,
+        tag.isAcceptableOrUnknown(data['tag']!, _tagMeta),
       );
-    } else if (isInserting) {
-      context.missing(_pitchShiftSemitonesMeta);
     }
-    if (data.containsKey('pitch_shift_cents')) {
+    if (data.containsKey('bpm')) {
       context.handle(
-        _pitchShiftCentsMeta,
-        pitchShiftCents.isAcceptableOrUnknown(
-          data['pitch_shift_cents']!,
-          _pitchShiftCentsMeta,
-        ),
+        _bpmMeta,
+        bpm.isAcceptableOrUnknown(data['bpm']!, _bpmMeta),
       );
-    } else if (isInserting) {
-      context.missing(_pitchShiftCentsMeta);
+    }
+    if (data.containsKey('camelot_key')) {
+      context.handle(
+        _camelotKeyMeta,
+        camelotKey.isAcceptableOrUnknown(data['camelot_key']!, _camelotKeyMeta),
+      );
     }
     if (data.containsKey('notes')) {
       context.handle(
         _notesMeta,
         notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    if (data.containsKey('is_done')) {
+      context.handle(
+        _isDoneMeta,
+        isDone.isAcceptableOrUnknown(data['is_done']!, _isDoneMeta),
       );
     }
     if (data.containsKey('created_at')) {
@@ -860,52 +776,40 @@ class $MashupPairsTable extends MashupPairs
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  MashupPair map(Map<String, dynamic> data, {String? tablePrefix}) {
+  TrackIdea map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return MashupPair(
+    return TrackIdea(
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}id'],
       )!,
-      trackATitle: attachedDatabase.typeMapping.read(
+      title: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
-        data['${effectivePrefix}track_a_title'],
+        data['${effectivePrefix}title'],
       )!,
-      trackAKey: attachedDatabase.typeMapping.read(
+      artist: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
-        data['${effectivePrefix}track_a_key'],
+        data['${effectivePrefix}artist'],
       )!,
-      trackABpm: attachedDatabase.typeMapping.read(
+      tag: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tag'],
+      )!,
+      bpm: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
-        data['${effectivePrefix}track_a_bpm'],
-      )!,
-      trackBTitle: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}track_b_title'],
-      )!,
-      trackBKey: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}track_b_key'],
-      )!,
-      trackBBpm: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}track_b_bpm'],
-      )!,
-      targetBpm: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}target_bpm'],
+        data['${effectivePrefix}bpm'],
       ),
-      pitchShiftSemitones: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}pitch_shift_semitones'],
-      )!,
-      pitchShiftCents: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}pitch_shift_cents'],
-      )!,
+      camelotKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}camelot_key'],
+      ),
       notes: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}notes'],
+      )!,
+      isDone: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_done'],
       )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
@@ -915,96 +819,81 @@ class $MashupPairsTable extends MashupPairs
   }
 
   @override
-  $MashupPairsTable createAlias(String alias) {
-    return $MashupPairsTable(attachedDatabase, alias);
+  $TrackIdeasTable createAlias(String alias) {
+    return $TrackIdeasTable(attachedDatabase, alias);
   }
 }
 
-class MashupPair extends DataClass implements Insertable<MashupPair> {
+class TrackIdea extends DataClass implements Insertable<TrackIdea> {
   final String id;
-  final String trackATitle;
-  final String trackAKey;
-  final double trackABpm;
-  final String trackBTitle;
-  final String trackBKey;
-  final double trackBBpm;
-  final double? targetBpm;
-  final double pitchShiftSemitones;
-  final double pitchShiftCents;
+  final String title;
+  final String artist;
+  final String tag;
+  final double? bpm;
+  final String? camelotKey;
   final String notes;
+  final bool isDone;
   final int createdAt;
-  const MashupPair({
+  const TrackIdea({
     required this.id,
-    required this.trackATitle,
-    required this.trackAKey,
-    required this.trackABpm,
-    required this.trackBTitle,
-    required this.trackBKey,
-    required this.trackBBpm,
-    this.targetBpm,
-    required this.pitchShiftSemitones,
-    required this.pitchShiftCents,
+    required this.title,
+    required this.artist,
+    required this.tag,
+    this.bpm,
+    this.camelotKey,
     required this.notes,
+    required this.isDone,
     required this.createdAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
-    map['track_a_title'] = Variable<String>(trackATitle);
-    map['track_a_key'] = Variable<String>(trackAKey);
-    map['track_a_bpm'] = Variable<double>(trackABpm);
-    map['track_b_title'] = Variable<String>(trackBTitle);
-    map['track_b_key'] = Variable<String>(trackBKey);
-    map['track_b_bpm'] = Variable<double>(trackBBpm);
-    if (!nullToAbsent || targetBpm != null) {
-      map['target_bpm'] = Variable<double>(targetBpm);
+    map['title'] = Variable<String>(title);
+    map['artist'] = Variable<String>(artist);
+    map['tag'] = Variable<String>(tag);
+    if (!nullToAbsent || bpm != null) {
+      map['bpm'] = Variable<double>(bpm);
     }
-    map['pitch_shift_semitones'] = Variable<double>(pitchShiftSemitones);
-    map['pitch_shift_cents'] = Variable<double>(pitchShiftCents);
+    if (!nullToAbsent || camelotKey != null) {
+      map['camelot_key'] = Variable<String>(camelotKey);
+    }
     map['notes'] = Variable<String>(notes);
+    map['is_done'] = Variable<bool>(isDone);
     map['created_at'] = Variable<int>(createdAt);
     return map;
   }
 
-  MashupPairsCompanion toCompanion(bool nullToAbsent) {
-    return MashupPairsCompanion(
+  TrackIdeasCompanion toCompanion(bool nullToAbsent) {
+    return TrackIdeasCompanion(
       id: Value(id),
-      trackATitle: Value(trackATitle),
-      trackAKey: Value(trackAKey),
-      trackABpm: Value(trackABpm),
-      trackBTitle: Value(trackBTitle),
-      trackBKey: Value(trackBKey),
-      trackBBpm: Value(trackBBpm),
-      targetBpm: targetBpm == null && nullToAbsent
+      title: Value(title),
+      artist: Value(artist),
+      tag: Value(tag),
+      bpm: bpm == null && nullToAbsent ? const Value.absent() : Value(bpm),
+      camelotKey: camelotKey == null && nullToAbsent
           ? const Value.absent()
-          : Value(targetBpm),
-      pitchShiftSemitones: Value(pitchShiftSemitones),
-      pitchShiftCents: Value(pitchShiftCents),
+          : Value(camelotKey),
       notes: Value(notes),
+      isDone: Value(isDone),
       createdAt: Value(createdAt),
     );
   }
 
-  factory MashupPair.fromJson(
+  factory TrackIdea.fromJson(
     Map<String, dynamic> json, {
     ValueSerializer? serializer,
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return MashupPair(
+    return TrackIdea(
       id: serializer.fromJson<String>(json['id']),
-      trackATitle: serializer.fromJson<String>(json['trackATitle']),
-      trackAKey: serializer.fromJson<String>(json['trackAKey']),
-      trackABpm: serializer.fromJson<double>(json['trackABpm']),
-      trackBTitle: serializer.fromJson<String>(json['trackBTitle']),
-      trackBKey: serializer.fromJson<String>(json['trackBKey']),
-      trackBBpm: serializer.fromJson<double>(json['trackBBpm']),
-      targetBpm: serializer.fromJson<double?>(json['targetBpm']),
-      pitchShiftSemitones: serializer.fromJson<double>(
-        json['pitchShiftSemitones'],
-      ),
-      pitchShiftCents: serializer.fromJson<double>(json['pitchShiftCents']),
+      title: serializer.fromJson<String>(json['title']),
+      artist: serializer.fromJson<String>(json['artist']),
+      tag: serializer.fromJson<String>(json['tag']),
+      bpm: serializer.fromJson<double?>(json['bpm']),
+      camelotKey: serializer.fromJson<String?>(json['camelotKey']),
       notes: serializer.fromJson<String>(json['notes']),
+      isDone: serializer.fromJson<bool>(json['isDone']),
       createdAt: serializer.fromJson<int>(json['createdAt']),
     );
   }
@@ -1013,86 +902,65 @@ class MashupPair extends DataClass implements Insertable<MashupPair> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
-      'trackATitle': serializer.toJson<String>(trackATitle),
-      'trackAKey': serializer.toJson<String>(trackAKey),
-      'trackABpm': serializer.toJson<double>(trackABpm),
-      'trackBTitle': serializer.toJson<String>(trackBTitle),
-      'trackBKey': serializer.toJson<String>(trackBKey),
-      'trackBBpm': serializer.toJson<double>(trackBBpm),
-      'targetBpm': serializer.toJson<double?>(targetBpm),
-      'pitchShiftSemitones': serializer.toJson<double>(pitchShiftSemitones),
-      'pitchShiftCents': serializer.toJson<double>(pitchShiftCents),
+      'title': serializer.toJson<String>(title),
+      'artist': serializer.toJson<String>(artist),
+      'tag': serializer.toJson<String>(tag),
+      'bpm': serializer.toJson<double?>(bpm),
+      'camelotKey': serializer.toJson<String?>(camelotKey),
       'notes': serializer.toJson<String>(notes),
+      'isDone': serializer.toJson<bool>(isDone),
       'createdAt': serializer.toJson<int>(createdAt),
     };
   }
 
-  MashupPair copyWith({
+  TrackIdea copyWith({
     String? id,
-    String? trackATitle,
-    String? trackAKey,
-    double? trackABpm,
-    String? trackBTitle,
-    String? trackBKey,
-    double? trackBBpm,
-    Value<double?> targetBpm = const Value.absent(),
-    double? pitchShiftSemitones,
-    double? pitchShiftCents,
+    String? title,
+    String? artist,
+    String? tag,
+    Value<double?> bpm = const Value.absent(),
+    Value<String?> camelotKey = const Value.absent(),
     String? notes,
+    bool? isDone,
     int? createdAt,
-  }) => MashupPair(
+  }) => TrackIdea(
     id: id ?? this.id,
-    trackATitle: trackATitle ?? this.trackATitle,
-    trackAKey: trackAKey ?? this.trackAKey,
-    trackABpm: trackABpm ?? this.trackABpm,
-    trackBTitle: trackBTitle ?? this.trackBTitle,
-    trackBKey: trackBKey ?? this.trackBKey,
-    trackBBpm: trackBBpm ?? this.trackBBpm,
-    targetBpm: targetBpm.present ? targetBpm.value : this.targetBpm,
-    pitchShiftSemitones: pitchShiftSemitones ?? this.pitchShiftSemitones,
-    pitchShiftCents: pitchShiftCents ?? this.pitchShiftCents,
+    title: title ?? this.title,
+    artist: artist ?? this.artist,
+    tag: tag ?? this.tag,
+    bpm: bpm.present ? bpm.value : this.bpm,
+    camelotKey: camelotKey.present ? camelotKey.value : this.camelotKey,
     notes: notes ?? this.notes,
+    isDone: isDone ?? this.isDone,
     createdAt: createdAt ?? this.createdAt,
   );
-  MashupPair copyWithCompanion(MashupPairsCompanion data) {
-    return MashupPair(
+  TrackIdea copyWithCompanion(TrackIdeasCompanion data) {
+    return TrackIdea(
       id: data.id.present ? data.id.value : this.id,
-      trackATitle: data.trackATitle.present
-          ? data.trackATitle.value
-          : this.trackATitle,
-      trackAKey: data.trackAKey.present ? data.trackAKey.value : this.trackAKey,
-      trackABpm: data.trackABpm.present ? data.trackABpm.value : this.trackABpm,
-      trackBTitle: data.trackBTitle.present
-          ? data.trackBTitle.value
-          : this.trackBTitle,
-      trackBKey: data.trackBKey.present ? data.trackBKey.value : this.trackBKey,
-      trackBBpm: data.trackBBpm.present ? data.trackBBpm.value : this.trackBBpm,
-      targetBpm: data.targetBpm.present ? data.targetBpm.value : this.targetBpm,
-      pitchShiftSemitones: data.pitchShiftSemitones.present
-          ? data.pitchShiftSemitones.value
-          : this.pitchShiftSemitones,
-      pitchShiftCents: data.pitchShiftCents.present
-          ? data.pitchShiftCents.value
-          : this.pitchShiftCents,
+      title: data.title.present ? data.title.value : this.title,
+      artist: data.artist.present ? data.artist.value : this.artist,
+      tag: data.tag.present ? data.tag.value : this.tag,
+      bpm: data.bpm.present ? data.bpm.value : this.bpm,
+      camelotKey: data.camelotKey.present
+          ? data.camelotKey.value
+          : this.camelotKey,
       notes: data.notes.present ? data.notes.value : this.notes,
+      isDone: data.isDone.present ? data.isDone.value : this.isDone,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
 
   @override
   String toString() {
-    return (StringBuffer('MashupPair(')
+    return (StringBuffer('TrackIdea(')
           ..write('id: $id, ')
-          ..write('trackATitle: $trackATitle, ')
-          ..write('trackAKey: $trackAKey, ')
-          ..write('trackABpm: $trackABpm, ')
-          ..write('trackBTitle: $trackBTitle, ')
-          ..write('trackBKey: $trackBKey, ')
-          ..write('trackBBpm: $trackBBpm, ')
-          ..write('targetBpm: $targetBpm, ')
-          ..write('pitchShiftSemitones: $pitchShiftSemitones, ')
-          ..write('pitchShiftCents: $pitchShiftCents, ')
+          ..write('title: $title, ')
+          ..write('artist: $artist, ')
+          ..write('tag: $tag, ')
+          ..write('bpm: $bpm, ')
+          ..write('camelotKey: $camelotKey, ')
           ..write('notes: $notes, ')
+          ..write('isDone: $isDone, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -1101,149 +969,114 @@ class MashupPair extends DataClass implements Insertable<MashupPair> {
   @override
   int get hashCode => Object.hash(
     id,
-    trackATitle,
-    trackAKey,
-    trackABpm,
-    trackBTitle,
-    trackBKey,
-    trackBBpm,
-    targetBpm,
-    pitchShiftSemitones,
-    pitchShiftCents,
+    title,
+    artist,
+    tag,
+    bpm,
+    camelotKey,
     notes,
+    isDone,
     createdAt,
   );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is MashupPair &&
+      (other is TrackIdea &&
           other.id == this.id &&
-          other.trackATitle == this.trackATitle &&
-          other.trackAKey == this.trackAKey &&
-          other.trackABpm == this.trackABpm &&
-          other.trackBTitle == this.trackBTitle &&
-          other.trackBKey == this.trackBKey &&
-          other.trackBBpm == this.trackBBpm &&
-          other.targetBpm == this.targetBpm &&
-          other.pitchShiftSemitones == this.pitchShiftSemitones &&
-          other.pitchShiftCents == this.pitchShiftCents &&
+          other.title == this.title &&
+          other.artist == this.artist &&
+          other.tag == this.tag &&
+          other.bpm == this.bpm &&
+          other.camelotKey == this.camelotKey &&
           other.notes == this.notes &&
+          other.isDone == this.isDone &&
           other.createdAt == this.createdAt);
 }
 
-class MashupPairsCompanion extends UpdateCompanion<MashupPair> {
+class TrackIdeasCompanion extends UpdateCompanion<TrackIdea> {
   final Value<String> id;
-  final Value<String> trackATitle;
-  final Value<String> trackAKey;
-  final Value<double> trackABpm;
-  final Value<String> trackBTitle;
-  final Value<String> trackBKey;
-  final Value<double> trackBBpm;
-  final Value<double?> targetBpm;
-  final Value<double> pitchShiftSemitones;
-  final Value<double> pitchShiftCents;
+  final Value<String> title;
+  final Value<String> artist;
+  final Value<String> tag;
+  final Value<double?> bpm;
+  final Value<String?> camelotKey;
   final Value<String> notes;
+  final Value<bool> isDone;
   final Value<int> createdAt;
   final Value<int> rowid;
-  const MashupPairsCompanion({
+  const TrackIdeasCompanion({
     this.id = const Value.absent(),
-    this.trackATitle = const Value.absent(),
-    this.trackAKey = const Value.absent(),
-    this.trackABpm = const Value.absent(),
-    this.trackBTitle = const Value.absent(),
-    this.trackBKey = const Value.absent(),
-    this.trackBBpm = const Value.absent(),
-    this.targetBpm = const Value.absent(),
-    this.pitchShiftSemitones = const Value.absent(),
-    this.pitchShiftCents = const Value.absent(),
+    this.title = const Value.absent(),
+    this.artist = const Value.absent(),
+    this.tag = const Value.absent(),
+    this.bpm = const Value.absent(),
+    this.camelotKey = const Value.absent(),
     this.notes = const Value.absent(),
+    this.isDone = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
-  MashupPairsCompanion.insert({
+  TrackIdeasCompanion.insert({
     required String id,
-    required String trackATitle,
-    required String trackAKey,
-    required double trackABpm,
-    required String trackBTitle,
-    required String trackBKey,
-    required double trackBBpm,
-    this.targetBpm = const Value.absent(),
-    required double pitchShiftSemitones,
-    required double pitchShiftCents,
+    required String title,
+    this.artist = const Value.absent(),
+    this.tag = const Value.absent(),
+    this.bpm = const Value.absent(),
+    this.camelotKey = const Value.absent(),
     this.notes = const Value.absent(),
+    this.isDone = const Value.absent(),
     required int createdAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
-       trackATitle = Value(trackATitle),
-       trackAKey = Value(trackAKey),
-       trackABpm = Value(trackABpm),
-       trackBTitle = Value(trackBTitle),
-       trackBKey = Value(trackBKey),
-       trackBBpm = Value(trackBBpm),
-       pitchShiftSemitones = Value(pitchShiftSemitones),
-       pitchShiftCents = Value(pitchShiftCents),
+       title = Value(title),
        createdAt = Value(createdAt);
-  static Insertable<MashupPair> custom({
+  static Insertable<TrackIdea> custom({
     Expression<String>? id,
-    Expression<String>? trackATitle,
-    Expression<String>? trackAKey,
-    Expression<double>? trackABpm,
-    Expression<String>? trackBTitle,
-    Expression<String>? trackBKey,
-    Expression<double>? trackBBpm,
-    Expression<double>? targetBpm,
-    Expression<double>? pitchShiftSemitones,
-    Expression<double>? pitchShiftCents,
+    Expression<String>? title,
+    Expression<String>? artist,
+    Expression<String>? tag,
+    Expression<double>? bpm,
+    Expression<String>? camelotKey,
     Expression<String>? notes,
+    Expression<bool>? isDone,
     Expression<int>? createdAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
-      if (trackATitle != null) 'track_a_title': trackATitle,
-      if (trackAKey != null) 'track_a_key': trackAKey,
-      if (trackABpm != null) 'track_a_bpm': trackABpm,
-      if (trackBTitle != null) 'track_b_title': trackBTitle,
-      if (trackBKey != null) 'track_b_key': trackBKey,
-      if (trackBBpm != null) 'track_b_bpm': trackBBpm,
-      if (targetBpm != null) 'target_bpm': targetBpm,
-      if (pitchShiftSemitones != null)
-        'pitch_shift_semitones': pitchShiftSemitones,
-      if (pitchShiftCents != null) 'pitch_shift_cents': pitchShiftCents,
+      if (title != null) 'title': title,
+      if (artist != null) 'artist': artist,
+      if (tag != null) 'tag': tag,
+      if (bpm != null) 'bpm': bpm,
+      if (camelotKey != null) 'camelot_key': camelotKey,
       if (notes != null) 'notes': notes,
+      if (isDone != null) 'is_done': isDone,
       if (createdAt != null) 'created_at': createdAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
 
-  MashupPairsCompanion copyWith({
+  TrackIdeasCompanion copyWith({
     Value<String>? id,
-    Value<String>? trackATitle,
-    Value<String>? trackAKey,
-    Value<double>? trackABpm,
-    Value<String>? trackBTitle,
-    Value<String>? trackBKey,
-    Value<double>? trackBBpm,
-    Value<double?>? targetBpm,
-    Value<double>? pitchShiftSemitones,
-    Value<double>? pitchShiftCents,
+    Value<String>? title,
+    Value<String>? artist,
+    Value<String>? tag,
+    Value<double?>? bpm,
+    Value<String?>? camelotKey,
     Value<String>? notes,
+    Value<bool>? isDone,
     Value<int>? createdAt,
     Value<int>? rowid,
   }) {
-    return MashupPairsCompanion(
+    return TrackIdeasCompanion(
       id: id ?? this.id,
-      trackATitle: trackATitle ?? this.trackATitle,
-      trackAKey: trackAKey ?? this.trackAKey,
-      trackABpm: trackABpm ?? this.trackABpm,
-      trackBTitle: trackBTitle ?? this.trackBTitle,
-      trackBKey: trackBKey ?? this.trackBKey,
-      trackBBpm: trackBBpm ?? this.trackBBpm,
-      targetBpm: targetBpm ?? this.targetBpm,
-      pitchShiftSemitones: pitchShiftSemitones ?? this.pitchShiftSemitones,
-      pitchShiftCents: pitchShiftCents ?? this.pitchShiftCents,
+      title: title ?? this.title,
+      artist: artist ?? this.artist,
+      tag: tag ?? this.tag,
+      bpm: bpm ?? this.bpm,
+      camelotKey: camelotKey ?? this.camelotKey,
       notes: notes ?? this.notes,
+      isDone: isDone ?? this.isDone,
       createdAt: createdAt ?? this.createdAt,
       rowid: rowid ?? this.rowid,
     );
@@ -1255,37 +1088,26 @@ class MashupPairsCompanion extends UpdateCompanion<MashupPair> {
     if (id.present) {
       map['id'] = Variable<String>(id.value);
     }
-    if (trackATitle.present) {
-      map['track_a_title'] = Variable<String>(trackATitle.value);
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
     }
-    if (trackAKey.present) {
-      map['track_a_key'] = Variable<String>(trackAKey.value);
+    if (artist.present) {
+      map['artist'] = Variable<String>(artist.value);
     }
-    if (trackABpm.present) {
-      map['track_a_bpm'] = Variable<double>(trackABpm.value);
+    if (tag.present) {
+      map['tag'] = Variable<String>(tag.value);
     }
-    if (trackBTitle.present) {
-      map['track_b_title'] = Variable<String>(trackBTitle.value);
+    if (bpm.present) {
+      map['bpm'] = Variable<double>(bpm.value);
     }
-    if (trackBKey.present) {
-      map['track_b_key'] = Variable<String>(trackBKey.value);
-    }
-    if (trackBBpm.present) {
-      map['track_b_bpm'] = Variable<double>(trackBBpm.value);
-    }
-    if (targetBpm.present) {
-      map['target_bpm'] = Variable<double>(targetBpm.value);
-    }
-    if (pitchShiftSemitones.present) {
-      map['pitch_shift_semitones'] = Variable<double>(
-        pitchShiftSemitones.value,
-      );
-    }
-    if (pitchShiftCents.present) {
-      map['pitch_shift_cents'] = Variable<double>(pitchShiftCents.value);
+    if (camelotKey.present) {
+      map['camelot_key'] = Variable<String>(camelotKey.value);
     }
     if (notes.present) {
       map['notes'] = Variable<String>(notes.value);
+    }
+    if (isDone.present) {
+      map['is_done'] = Variable<bool>(isDone.value);
     }
     if (createdAt.present) {
       map['created_at'] = Variable<int>(createdAt.value);
@@ -1298,18 +1120,15 @@ class MashupPairsCompanion extends UpdateCompanion<MashupPair> {
 
   @override
   String toString() {
-    return (StringBuffer('MashupPairsCompanion(')
+    return (StringBuffer('TrackIdeasCompanion(')
           ..write('id: $id, ')
-          ..write('trackATitle: $trackATitle, ')
-          ..write('trackAKey: $trackAKey, ')
-          ..write('trackABpm: $trackABpm, ')
-          ..write('trackBTitle: $trackBTitle, ')
-          ..write('trackBKey: $trackBKey, ')
-          ..write('trackBBpm: $trackBBpm, ')
-          ..write('targetBpm: $targetBpm, ')
-          ..write('pitchShiftSemitones: $pitchShiftSemitones, ')
-          ..write('pitchShiftCents: $pitchShiftCents, ')
+          ..write('title: $title, ')
+          ..write('artist: $artist, ')
+          ..write('tag: $tag, ')
+          ..write('bpm: $bpm, ')
+          ..write('camelotKey: $camelotKey, ')
           ..write('notes: $notes, ')
+          ..write('isDone: $isDone, ')
           ..write('createdAt: $createdAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -1321,14 +1140,14 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $AnalysisCacheTable analysisCache = $AnalysisCacheTable(this);
-  late final $MashupPairsTable mashupPairs = $MashupPairsTable(this);
+  late final $TrackIdeasTable trackIdeas = $TrackIdeasTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     analysisCache,
-    mashupPairs,
+    trackIdeas,
   ];
 }
 
@@ -1624,42 +1443,36 @@ typedef $$AnalysisCacheTableProcessedTableManager =
       AnalysisCacheEntry,
       PrefetchHooks Function()
     >;
-typedef $$MashupPairsTableCreateCompanionBuilder =
-    MashupPairsCompanion Function({
+typedef $$TrackIdeasTableCreateCompanionBuilder =
+    TrackIdeasCompanion Function({
       required String id,
-      required String trackATitle,
-      required String trackAKey,
-      required double trackABpm,
-      required String trackBTitle,
-      required String trackBKey,
-      required double trackBBpm,
-      Value<double?> targetBpm,
-      required double pitchShiftSemitones,
-      required double pitchShiftCents,
+      required String title,
+      Value<String> artist,
+      Value<String> tag,
+      Value<double?> bpm,
+      Value<String?> camelotKey,
       Value<String> notes,
+      Value<bool> isDone,
       required int createdAt,
       Value<int> rowid,
     });
-typedef $$MashupPairsTableUpdateCompanionBuilder =
-    MashupPairsCompanion Function({
+typedef $$TrackIdeasTableUpdateCompanionBuilder =
+    TrackIdeasCompanion Function({
       Value<String> id,
-      Value<String> trackATitle,
-      Value<String> trackAKey,
-      Value<double> trackABpm,
-      Value<String> trackBTitle,
-      Value<String> trackBKey,
-      Value<double> trackBBpm,
-      Value<double?> targetBpm,
-      Value<double> pitchShiftSemitones,
-      Value<double> pitchShiftCents,
+      Value<String> title,
+      Value<String> artist,
+      Value<String> tag,
+      Value<double?> bpm,
+      Value<String?> camelotKey,
       Value<String> notes,
+      Value<bool> isDone,
       Value<int> createdAt,
       Value<int> rowid,
     });
 
-class $$MashupPairsTableFilterComposer
-    extends Composer<_$AppDatabase, $MashupPairsTable> {
-  $$MashupPairsTableFilterComposer({
+class $$TrackIdeasTableFilterComposer
+    extends Composer<_$AppDatabase, $TrackIdeasTable> {
+  $$TrackIdeasTableFilterComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -1671,53 +1484,38 @@ class $$MashupPairsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<String> get trackATitle => $composableBuilder(
-    column: $table.trackATitle,
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<String> get trackAKey => $composableBuilder(
-    column: $table.trackAKey,
+  ColumnFilters<String> get artist => $composableBuilder(
+    column: $table.artist,
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<double> get trackABpm => $composableBuilder(
-    column: $table.trackABpm,
+  ColumnFilters<String> get tag => $composableBuilder(
+    column: $table.tag,
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<String> get trackBTitle => $composableBuilder(
-    column: $table.trackBTitle,
+  ColumnFilters<double> get bpm => $composableBuilder(
+    column: $table.bpm,
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<String> get trackBKey => $composableBuilder(
-    column: $table.trackBKey,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<double> get trackBBpm => $composableBuilder(
-    column: $table.trackBBpm,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<double> get targetBpm => $composableBuilder(
-    column: $table.targetBpm,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<double> get pitchShiftSemitones => $composableBuilder(
-    column: $table.pitchShiftSemitones,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<double> get pitchShiftCents => $composableBuilder(
-    column: $table.pitchShiftCents,
+  ColumnFilters<String> get camelotKey => $composableBuilder(
+    column: $table.camelotKey,
     builder: (column) => ColumnFilters(column),
   );
 
   ColumnFilters<String> get notes => $composableBuilder(
     column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDone => $composableBuilder(
+    column: $table.isDone,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -1727,9 +1525,9 @@ class $$MashupPairsTableFilterComposer
   );
 }
 
-class $$MashupPairsTableOrderingComposer
-    extends Composer<_$AppDatabase, $MashupPairsTable> {
-  $$MashupPairsTableOrderingComposer({
+class $$TrackIdeasTableOrderingComposer
+    extends Composer<_$AppDatabase, $TrackIdeasTable> {
+  $$TrackIdeasTableOrderingComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -1741,53 +1539,38 @@ class $$MashupPairsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get trackATitle => $composableBuilder(
-    column: $table.trackATitle,
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get trackAKey => $composableBuilder(
-    column: $table.trackAKey,
+  ColumnOrderings<String> get artist => $composableBuilder(
+    column: $table.artist,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<double> get trackABpm => $composableBuilder(
-    column: $table.trackABpm,
+  ColumnOrderings<String> get tag => $composableBuilder(
+    column: $table.tag,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get trackBTitle => $composableBuilder(
-    column: $table.trackBTitle,
+  ColumnOrderings<double> get bpm => $composableBuilder(
+    column: $table.bpm,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get trackBKey => $composableBuilder(
-    column: $table.trackBKey,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<double> get trackBBpm => $composableBuilder(
-    column: $table.trackBBpm,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<double> get targetBpm => $composableBuilder(
-    column: $table.targetBpm,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<double> get pitchShiftSemitones => $composableBuilder(
-    column: $table.pitchShiftSemitones,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<double> get pitchShiftCents => $composableBuilder(
-    column: $table.pitchShiftCents,
+  ColumnOrderings<String> get camelotKey => $composableBuilder(
+    column: $table.camelotKey,
     builder: (column) => ColumnOrderings(column),
   );
 
   ColumnOrderings<String> get notes => $composableBuilder(
     column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isDone => $composableBuilder(
+    column: $table.isDone,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -1797,9 +1580,9 @@ class $$MashupPairsTableOrderingComposer
   );
 }
 
-class $$MashupPairsTableAnnotationComposer
-    extends Composer<_$AppDatabase, $MashupPairsTable> {
-  $$MashupPairsTableAnnotationComposer({
+class $$TrackIdeasTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TrackIdeasTable> {
+  $$TrackIdeasTableAnnotationComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -1809,134 +1592,107 @@ class $$MashupPairsTableAnnotationComposer
   GeneratedColumn<String> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
-  GeneratedColumn<String> get trackATitle => $composableBuilder(
-    column: $table.trackATitle,
-    builder: (column) => column,
-  );
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
 
-  GeneratedColumn<String> get trackAKey =>
-      $composableBuilder(column: $table.trackAKey, builder: (column) => column);
+  GeneratedColumn<String> get artist =>
+      $composableBuilder(column: $table.artist, builder: (column) => column);
 
-  GeneratedColumn<double> get trackABpm =>
-      $composableBuilder(column: $table.trackABpm, builder: (column) => column);
+  GeneratedColumn<String> get tag =>
+      $composableBuilder(column: $table.tag, builder: (column) => column);
 
-  GeneratedColumn<String> get trackBTitle => $composableBuilder(
-    column: $table.trackBTitle,
-    builder: (column) => column,
-  );
+  GeneratedColumn<double> get bpm =>
+      $composableBuilder(column: $table.bpm, builder: (column) => column);
 
-  GeneratedColumn<String> get trackBKey =>
-      $composableBuilder(column: $table.trackBKey, builder: (column) => column);
-
-  GeneratedColumn<double> get trackBBpm =>
-      $composableBuilder(column: $table.trackBBpm, builder: (column) => column);
-
-  GeneratedColumn<double> get targetBpm =>
-      $composableBuilder(column: $table.targetBpm, builder: (column) => column);
-
-  GeneratedColumn<double> get pitchShiftSemitones => $composableBuilder(
-    column: $table.pitchShiftSemitones,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<double> get pitchShiftCents => $composableBuilder(
-    column: $table.pitchShiftCents,
+  GeneratedColumn<String> get camelotKey => $composableBuilder(
+    column: $table.camelotKey,
     builder: (column) => column,
   );
 
   GeneratedColumn<String> get notes =>
       $composableBuilder(column: $table.notes, builder: (column) => column);
 
+  GeneratedColumn<bool> get isDone =>
+      $composableBuilder(column: $table.isDone, builder: (column) => column);
+
   GeneratedColumn<int> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 }
 
-class $$MashupPairsTableTableManager
+class $$TrackIdeasTableTableManager
     extends
         RootTableManager<
           _$AppDatabase,
-          $MashupPairsTable,
-          MashupPair,
-          $$MashupPairsTableFilterComposer,
-          $$MashupPairsTableOrderingComposer,
-          $$MashupPairsTableAnnotationComposer,
-          $$MashupPairsTableCreateCompanionBuilder,
-          $$MashupPairsTableUpdateCompanionBuilder,
+          $TrackIdeasTable,
+          TrackIdea,
+          $$TrackIdeasTableFilterComposer,
+          $$TrackIdeasTableOrderingComposer,
+          $$TrackIdeasTableAnnotationComposer,
+          $$TrackIdeasTableCreateCompanionBuilder,
+          $$TrackIdeasTableUpdateCompanionBuilder,
           (
-            MashupPair,
-            BaseReferences<_$AppDatabase, $MashupPairsTable, MashupPair>,
+            TrackIdea,
+            BaseReferences<_$AppDatabase, $TrackIdeasTable, TrackIdea>,
           ),
-          MashupPair,
+          TrackIdea,
           PrefetchHooks Function()
         > {
-  $$MashupPairsTableTableManager(_$AppDatabase db, $MashupPairsTable table)
+  $$TrackIdeasTableTableManager(_$AppDatabase db, $TrackIdeasTable table)
     : super(
         TableManagerState(
           db: db,
           table: table,
           createFilteringComposer: () =>
-              $$MashupPairsTableFilterComposer($db: db, $table: table),
+              $$TrackIdeasTableFilterComposer($db: db, $table: table),
           createOrderingComposer: () =>
-              $$MashupPairsTableOrderingComposer($db: db, $table: table),
+              $$TrackIdeasTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
-              $$MashupPairsTableAnnotationComposer($db: db, $table: table),
+              $$TrackIdeasTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
                 Value<String> id = const Value.absent(),
-                Value<String> trackATitle = const Value.absent(),
-                Value<String> trackAKey = const Value.absent(),
-                Value<double> trackABpm = const Value.absent(),
-                Value<String> trackBTitle = const Value.absent(),
-                Value<String> trackBKey = const Value.absent(),
-                Value<double> trackBBpm = const Value.absent(),
-                Value<double?> targetBpm = const Value.absent(),
-                Value<double> pitchShiftSemitones = const Value.absent(),
-                Value<double> pitchShiftCents = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> artist = const Value.absent(),
+                Value<String> tag = const Value.absent(),
+                Value<double?> bpm = const Value.absent(),
+                Value<String?> camelotKey = const Value.absent(),
                 Value<String> notes = const Value.absent(),
+                Value<bool> isDone = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
-              }) => MashupPairsCompanion(
+              }) => TrackIdeasCompanion(
                 id: id,
-                trackATitle: trackATitle,
-                trackAKey: trackAKey,
-                trackABpm: trackABpm,
-                trackBTitle: trackBTitle,
-                trackBKey: trackBKey,
-                trackBBpm: trackBBpm,
-                targetBpm: targetBpm,
-                pitchShiftSemitones: pitchShiftSemitones,
-                pitchShiftCents: pitchShiftCents,
+                title: title,
+                artist: artist,
+                tag: tag,
+                bpm: bpm,
+                camelotKey: camelotKey,
                 notes: notes,
+                isDone: isDone,
                 createdAt: createdAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
               ({
                 required String id,
-                required String trackATitle,
-                required String trackAKey,
-                required double trackABpm,
-                required String trackBTitle,
-                required String trackBKey,
-                required double trackBBpm,
-                Value<double?> targetBpm = const Value.absent(),
-                required double pitchShiftSemitones,
-                required double pitchShiftCents,
+                required String title,
+                Value<String> artist = const Value.absent(),
+                Value<String> tag = const Value.absent(),
+                Value<double?> bpm = const Value.absent(),
+                Value<String?> camelotKey = const Value.absent(),
                 Value<String> notes = const Value.absent(),
+                Value<bool> isDone = const Value.absent(),
                 required int createdAt,
                 Value<int> rowid = const Value.absent(),
-              }) => MashupPairsCompanion.insert(
+              }) => TrackIdeasCompanion.insert(
                 id: id,
-                trackATitle: trackATitle,
-                trackAKey: trackAKey,
-                trackABpm: trackABpm,
-                trackBTitle: trackBTitle,
-                trackBKey: trackBKey,
-                trackBBpm: trackBBpm,
-                targetBpm: targetBpm,
-                pitchShiftSemitones: pitchShiftSemitones,
-                pitchShiftCents: pitchShiftCents,
+                title: title,
+                artist: artist,
+                tag: tag,
+                bpm: bpm,
+                camelotKey: camelotKey,
                 notes: notes,
+                isDone: isDone,
                 createdAt: createdAt,
                 rowid: rowid,
               ),
@@ -1948,21 +1704,18 @@ class $$MashupPairsTableTableManager
       );
 }
 
-typedef $$MashupPairsTableProcessedTableManager =
+typedef $$TrackIdeasTableProcessedTableManager =
     ProcessedTableManager<
       _$AppDatabase,
-      $MashupPairsTable,
-      MashupPair,
-      $$MashupPairsTableFilterComposer,
-      $$MashupPairsTableOrderingComposer,
-      $$MashupPairsTableAnnotationComposer,
-      $$MashupPairsTableCreateCompanionBuilder,
-      $$MashupPairsTableUpdateCompanionBuilder,
-      (
-        MashupPair,
-        BaseReferences<_$AppDatabase, $MashupPairsTable, MashupPair>,
-      ),
-      MashupPair,
+      $TrackIdeasTable,
+      TrackIdea,
+      $$TrackIdeasTableFilterComposer,
+      $$TrackIdeasTableOrderingComposer,
+      $$TrackIdeasTableAnnotationComposer,
+      $$TrackIdeasTableCreateCompanionBuilder,
+      $$TrackIdeasTableUpdateCompanionBuilder,
+      (TrackIdea, BaseReferences<_$AppDatabase, $TrackIdeasTable, TrackIdea>),
+      TrackIdea,
       PrefetchHooks Function()
     >;
 
@@ -1971,6 +1724,6 @@ class $AppDatabaseManager {
   $AppDatabaseManager(this._db);
   $$AnalysisCacheTableTableManager get analysisCache =>
       $$AnalysisCacheTableTableManager(_db, _db.analysisCache);
-  $$MashupPairsTableTableManager get mashupPairs =>
-      $$MashupPairsTableTableManager(_db, _db.mashupPairs);
+  $$TrackIdeasTableTableManager get trackIdeas =>
+      $$TrackIdeasTableTableManager(_db, _db.trackIdeas);
 }

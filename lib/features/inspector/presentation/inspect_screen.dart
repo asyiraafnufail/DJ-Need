@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
+import 'package:uuid/uuid.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/state/app_providers.dart';
@@ -224,6 +225,32 @@ class _InspectScreenState extends ConsumerState<InspectScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('Sent ${bpm.toStringAsFixed(1)} BPM to Lab.')),
     );
+  }
+
+  Future<void> _saveToVault() async {
+    final meta = _metadata;
+    final bpm = _adjustedBpm;
+    final title = meta?.title?.isNotEmpty == true
+        ? meta!.title!
+        : p.basenameWithoutExtension(_filePath ?? 'Untitled Track');
+    final idea = TrackIdea(
+      id: const Uuid().v4(),
+      title: title,
+      artist: meta?.artist ?? '',
+      tag: 'Idea',
+      bpm: bpm,
+      camelotKey: null,
+      notes: '',
+      isDone: false,
+      createdAt: DateTime.now().millisecondsSinceEpoch,
+    );
+    await ref.read(vaultRepositoryProvider).upsertIdea(idea);
+    if (mounted) {
+      HapticFeedback.lightImpact();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Saved "$title" to Vault.')),
+      );
+    }
   }
 
   String _formatDuration(int ms) {
@@ -660,6 +687,31 @@ class _InspectScreenState extends ConsumerState<InspectScreen> {
                   HapticFeedback.selectionClick();
                   setState(() => _adjustedBpm = (bpm * 2).clamp(30.0, 300.0));
                 },
+              ),
+              const SizedBox(width: AppTheme.gridGap),
+              Material(
+                color: AppTheme.bgElevated,
+                borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+                  onTap: _saveToVault,
+                  child: Tooltip(
+                    message: 'Save to Vault',
+                    child: Container(
+                      width: AppTheme.controlHeight,
+                      height: AppTheme.controlHeight,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+                        border: Border.all(color: AppTheme.border),
+                      ),
+                      child: const Icon(
+                        Icons.bookmark_add_outlined,
+                        size: 20,
+                        color: AppTheme.textPrimary,
+                      ),
+                    ),
+                  ),
+                ),
               ),
               const SizedBox(width: AppTheme.gridGap),
               Expanded(

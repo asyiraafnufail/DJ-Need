@@ -4,34 +4,28 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('JsonBackupService', () {
-    test('round-trips MashupPair list with 100% field integrity', () {
+    test('round-trips TrackIdea list with 100% field integrity', () {
       final original = [
-        const MashupPair(
-          id: 'pair-001',
-          trackATitle: 'Midnight Echo',
-          trackAKey: '9A',
-          trackABpm: 124.0,
-          trackBTitle: 'Neon Horizon',
-          trackBKey: '10A',
-          trackBBpm: 126.5,
-          targetBpm: 125.0,
-          pitchShiftSemitones: -5.0,
-          pitchShiftCents: -500.0,
-          notes: 'Drop swap at 01:45',
+        const TrackIdea(
+          id: 'idea-001',
+          title: 'Delilah (pull me out of this)',
+          artist: 'Fred again..',
+          tag: 'Opener',
+          bpm: 134.0,
+          camelotKey: '9A',
+          notes: 'Great vocal intro',
+          isDone: false,
           createdAt: 1700000000000,
         ),
-        const MashupPair(
-          id: 'pair-002',
-          trackATitle: 'Sub Bassline',
-          trackAKey: '4A',
-          trackABpm: 128.0,
-          trackBTitle: 'Warehouse Vocal',
-          trackBKey: '4B',
-          trackBBpm: 128.0,
-          targetBpm: null,
-          pitchShiftSemitones: 0.0,
-          pitchShiftCents: 0.0,
+        const TrackIdea(
+          id: 'idea-002',
+          title: 'Quick vocal chop idea',
+          artist: '',
+          tag: 'Idea',
+          bpm: null,
+          camelotKey: null,
           notes: '',
+          isDone: true,
           createdAt: 1700000050000,
         ),
       ];
@@ -45,16 +39,13 @@ void main() {
       expect(restored.length, original.length);
       for (var i = 0; i < original.length; i++) {
         expect(restored[i].id, original[i].id);
-        expect(restored[i].trackATitle, original[i].trackATitle);
-        expect(restored[i].trackAKey, original[i].trackAKey);
-        expect(restored[i].trackABpm, original[i].trackABpm);
-        expect(restored[i].trackBTitle, original[i].trackBTitle);
-        expect(restored[i].trackBKey, original[i].trackBKey);
-        expect(restored[i].trackBBpm, original[i].trackBBpm);
-        expect(restored[i].targetBpm, original[i].targetBpm);
-        expect(restored[i].pitchShiftSemitones, original[i].pitchShiftSemitones);
-        expect(restored[i].pitchShiftCents, original[i].pitchShiftCents);
+        expect(restored[i].title, original[i].title);
+        expect(restored[i].artist, original[i].artist);
+        expect(restored[i].tag, original[i].tag);
+        expect(restored[i].bpm, original[i].bpm);
+        expect(restored[i].camelotKey, original[i].camelotKey);
         expect(restored[i].notes, original[i].notes);
+        expect(restored[i].isDone, original[i].isDone);
         expect(restored[i].createdAt, original[i].createdAt);
       }
     });
@@ -69,7 +60,7 @@ void main() {
         throwsA(isA<VaultBackupException>()),
       );
       expect(
-        () => JsonBackupService.importFromJsonString('{"pairs":[{"id":"only-id"}]}'),
+        () => JsonBackupService.importFromJsonString('{"ideas":[{"id":"only-id"}]}'),
         throwsA(isA<VaultBackupException>()),
       );
     });

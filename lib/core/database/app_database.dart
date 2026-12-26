@@ -26,34 +26,42 @@ class AnalysisCache extends Table {
   Set<Column<Object>> get primaryKey => {fileHash};
 }
 
-@DataClassName('MashupPair')
-class MashupPairs extends Table {
+@DataClassName('TrackIdea')
+class TrackIdeas extends Table {
   @override
-  String get tableName => 'mashup_pairs';
+  String get tableName => 'track_ideas';
 
   TextColumn get id => text()();
-  TextColumn get trackATitle => text()();
-  TextColumn get trackAKey => text()();
-  RealColumn get trackABpm => real()();
-  TextColumn get trackBTitle => text()();
-  TextColumn get trackBKey => text()();
-  RealColumn get trackBBpm => real()();
-  RealColumn get targetBpm => real().nullable()();
-  RealColumn get pitchShiftSemitones => real()();
-  RealColumn get pitchShiftCents => real()();
+  TextColumn get title => text()();
+  TextColumn get artist => text().withDefault(const Constant(''))();
+  TextColumn get tag => text().withDefault(const Constant('Idea'))();
+  RealColumn get bpm => real().nullable()();
+  TextColumn get camelotKey => text().nullable()();
   TextColumn get notes => text().withDefault(const Constant(''))();
+  BoolColumn get isDone => boolean().withDefault(const Constant(false))();
   IntColumn get createdAt => integer()();
 
   @override
   Set<Column<Object>> get primaryKey => {id};
 }
 
-@DriftDatabase(tables: [AnalysisCache, MashupPairs])
+@DriftDatabase(tables: [AnalysisCache, TrackIdeas])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onCreate: (m) => m.createAll(),
+        onUpgrade: (m, from, to) async {
+          if (from < 2) {
+            await m.createTable(trackIdeas);
+            await customStatement('DROP TABLE IF EXISTS mashup_pairs');
+          }
+        },
+      );
 
   static LazyDatabase _openConnection() {
     return LazyDatabase(() async {
