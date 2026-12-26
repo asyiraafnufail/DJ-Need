@@ -472,6 +472,7 @@ class _InspectScreenState extends ConsumerState<InspectScreen> {
           ),
           const SizedBox(height: AppTheme.elementGap),
           GridView.count(
+            padding: EdgeInsets.zero,
             crossAxisCount: 3,
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),

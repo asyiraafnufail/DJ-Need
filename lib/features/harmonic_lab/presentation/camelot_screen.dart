@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/state/app_providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/studio_components.dart';
+import '../../vault/presentation/vault_screen.dart';
 import '../domain/camelot_math.dart';
 import 'widgets/camelot_wheel_painter.dart';
 
@@ -27,10 +28,16 @@ class _CamelotScreenState extends ConsumerState<CamelotScreen> {
   MusicalKey _selectedKey = CamelotMath.fromCamelot('9A')!;
   _MatchMode _mode = _MatchMode.safe;
 
-  void _compareInPitch() {
+  Future<void> _addSongWithKey() async {
     HapticFeedback.selectionClick();
-    ref.read(pitchTrackAProvider.notifier).state = _selectedKey;
-    ref.read(activeTabIndexProvider.notifier).state = 1;
+    final idea = await showTrackIdeaEditor(context, initialKey: _selectedKey);
+    if (idea == null) return;
+    await ref.read(vaultRepositoryProvider).upsertIdea(idea);
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Saved "${idea.title}" to Library.')),
+      );
+    }
   }
 
   @override
@@ -120,9 +127,9 @@ class _CamelotScreenState extends ConsumerState<CamelotScreen> {
                             ),
                             const SizedBox(width: AppTheme.gridGap),
                             MinimalIconButton(
-                              icon: Icons.tune_rounded,
-                              tooltip: 'Compare in Pitch',
-                              onTap: _compareInPitch,
+                              icon: Icons.bookmark_add_outlined,
+                              tooltip: 'Add song to Library',
+                              onTap: _addSongWithKey,
                             ),
                           ],
                         ),
@@ -143,6 +150,7 @@ class _CamelotScreenState extends ConsumerState<CamelotScreen> {
                       ),
                       const SizedBox(height: AppTheme.elementGap),
                       GridView.count(
+                        padding: EdgeInsets.zero,
                         crossAxisCount: 2,
                         shrinkWrap: true,
                         physics: const NeverScrollableScrollPhysics(),

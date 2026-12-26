@@ -410,7 +410,7 @@ Future<MusicalKey?> showCamelotKeyPicker(
                         style: AppTheme.caption,
                       ),
                     ),
-                    SizedBox(width: 10),
+                    SizedBox(width: AppTheme.gridGap),
                     Expanded(
                       child: Text(
                         'Major (B)',
@@ -423,6 +423,7 @@ Future<MusicalKey?> showCamelotKeyPicker(
               ),
               Flexible(
                 child: ListView.separated(
+                  padding: EdgeInsets.zero,
                   shrinkWrap: true,
                   itemCount: 12,
                   separatorBuilder: (_, __) => const SizedBox(height: AppTheme.gridGap),
@@ -438,7 +439,7 @@ Future<MusicalKey?> showCamelotKeyPicker(
                             isSelected: minorKey == initialKey,
                           ),
                         ),
-                        const SizedBox(width: 10),
+                        const SizedBox(width: AppTheme.gridGap),
                         Expanded(
                           child: _KeyTile(
                             musicalKey: majorKey,

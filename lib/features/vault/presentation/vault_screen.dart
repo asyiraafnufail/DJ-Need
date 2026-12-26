@@ -18,10 +18,30 @@ class VaultScreen extends ConsumerStatefulWidget {
   ConsumerState<VaultScreen> createState() => _VaultScreenState();
 }
 
+/// Opens the quick song editor bottom sheet used by both Library and Camelot.
+Future<TrackIdea?> showTrackIdeaEditor(
+  BuildContext context, {
+  TrackIdea? existing,
+  MusicalKey? initialKey,
+}) {
+  return showModalBottomSheet<TrackIdea>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: AppTheme.bgCard,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
+    builder: (ctx) => _IdeaEditorSheet(
+      existing: existing,
+      initialKey: initialKey,
+    ),
+  );
+}
+
 enum _StatusFilter {
   all('All', null),
-  todo('Todo', false),
-  done('Done', true);
+  toAdd('To Add', false),
+  added('Added', true);
 
   const _StatusFilter(this.label, this.doneValue);
   final String label;
@@ -46,7 +66,7 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
       await JsonBackupService.exportAndShare(ideas);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Exported ${ideas.length} idea(s) to JSON.')),
+          SnackBar(content: Text('Exported ${ideas.length} song(s) to JSON.')),
         );
       }
     } catch (e) {
@@ -66,7 +86,7 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
       await ref.read(vaultRepositoryProvider).mergeIdeas(imported);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Imported ${imported.length} idea(s).')),
+          SnackBar(content: Text('Imported ${imported.length} song(s).')),
         );
       }
     } catch (e) {
@@ -80,15 +100,7 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
 
   Future<void> _openEditor({TrackIdea? existing}) async {
     HapticFeedback.selectionClick();
-    final result = await showModalBottomSheet<TrackIdea>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppTheme.bgCard,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) => _IdeaEditorSheet(existing: existing),
-    );
+    final result = await showTrackIdeaEditor(context, existing: existing);
     if (result != null) {
       await ref.read(vaultRepositoryProvider).upsertIdea(result);
     }
@@ -99,11 +111,11 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text(
-          'Delete idea?',
+          'Remove song?',
           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
         ),
         content: Text(
-          'Remove "${idea.title}" from Vault?',
+          'Remove "${idea.title}" from Library?',
           style: const TextStyle(color: AppTheme.textSecondary),
         ),
         actions: [
@@ -222,7 +234,7 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
           Column(
             children: [
               MinimalHeader(
-                title: 'Vault',
+                title: 'Library',
                 actions: [
                   MinimalIconButton(
                     icon: Icons.file_upload_outlined,
@@ -249,7 +261,7 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
                     TextField(
                       controller: _searchController,
                       decoration: InputDecoration(
-                        hintText: 'Search tracks, artists, or notes',
+                        hintText: 'Search songs, artists, or notes',
                         prefixIcon: const Icon(
                           Icons.search_rounded,
                           size: 19,
@@ -308,9 +320,9 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
 
                     if (allIdeas.isEmpty) {
                       return _EmptyVaultState(
-                        title: 'No ideas yet',
+                        title: 'No songs yet',
                         subtitle:
-                            'Quickly jot down tracks, samples, or setlist ideas before you forget.',
+                            'Save songs you hear so you can add them to your DJ app later.',
                         onAction: () => _openEditor(),
                       );
                     }
@@ -368,7 +380,7 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
                     onPressed: () => _openEditor(),
                     icon: const Icon(Icons.add_rounded, size: 19),
                     label: const Text(
-                      'Add Idea',
+                      'Add Song',
                       style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
                     ),
                   ),
@@ -493,7 +505,7 @@ class _EmptyVaultState extends StatelessWidget {
                   ),
                   onPressed: onAction,
                   child: const Text(
-                    'Add Idea',
+                    'Add Song',
                     style: TextStyle(fontWeight: FontWeight.w600),
                   ),
                 ),
@@ -649,8 +661,9 @@ class _IdeaCard extends StatelessWidget {
 }
 
 class _IdeaEditorSheet extends StatefulWidget {
-  const _IdeaEditorSheet({this.existing});
+  const _IdeaEditorSheet({this.existing, this.initialKey});
   final TrackIdea? existing;
+  final MusicalKey? initialKey;
 
   @override
   State<_IdeaEditorSheet> createState() => _IdeaEditorSheetState();
@@ -676,7 +689,9 @@ class _IdeaEditorSheetState extends State<_IdeaEditorSheet> {
     );
     _notes = TextEditingController(text: e?.notes ?? '');
     _tag = e?.tag ?? 'Idea';
-    _camelotKey = (e?.camelotKey != null) ? CamelotMath.fromCamelot(e!.camelotKey!) : null;
+    _camelotKey = (e?.camelotKey != null)
+        ? CamelotMath.fromCamelot(e!.camelotKey!)
+        : widget.initialKey;
   }
 
   @override
@@ -738,7 +753,7 @@ class _IdeaEditorSheetState extends State<_IdeaEditorSheet> {
               const SizedBox(height: 14),
               Center(
                 child: Text(
-                  widget.existing == null ? 'New Idea' : 'Edit Idea',
+                  widget.existing == null ? 'Add Song' : 'Edit Song',
                   style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                 ),
               ),
@@ -747,7 +762,7 @@ class _IdeaEditorSheetState extends State<_IdeaEditorSheet> {
                 controller: _title,
                 autofocus: widget.existing == null,
                 decoration: const InputDecoration(
-                  labelText: 'Track / Idea',
+                  labelText: 'Song Title',
                   hintText: 'e.g. Delilah (pull me out of this)',
                 ),
                 validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,

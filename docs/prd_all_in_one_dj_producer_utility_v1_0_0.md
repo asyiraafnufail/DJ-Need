@@ -1,75 +1,80 @@
 # Product Requirements Document (PRD)
-## DJNeed — Focused Harmonic Utility (MVP v1.0.0)
+## DJNeed — Camelot & Offline Library (MVP v1.0.0)
 
 | Atribut | Detail |
 | :--- | :--- |
 | **Nama Aplikasi** | DJNeed (`com.djneed.app`) |
-| **Versi** | `v1.0.0` (Focused Harmonic MVP) |
+| **Versi** | `v1.0.0` (Focused DJ Companion MVP) |
 | **Model Biaya** | Rp0 permanen (100% offline-first, tanpa backend, tanpa login, tanpa iklan) |
 | **Platform** | Android (`arm64-v8a` APK) & iOS 15.0+ (Unsigned IPA untuk sideload) |
-| **Tech Stack** | Flutter, Riverpod, `CustomPainter` |
+| **Tech Stack** | Flutter, Riverpod, Drift (SQLite), `CustomPainter`, `file_picker`, `share_plus` |
 | **CI/CD & Rilis** | GitHub Actions (2 workflow terpisah: `release-android.yml` & `release-ios.yml`) → GitHub Releases |
-| **Estetika UI** | Dark matte minimalist, modern simple, rounded simetris, header *centered*, tanpa dot/LED, tanpa emot, tanpa warna neon |
+| **Estetika UI** | Dark matte minimalist, modern simple, rounded simetris (`12px` unified gap), header *centered*, navbar *pill highlight*, tanpa dot/LED, tanpa emot, tanpa warna neon |
 
 ---
 
 ## 1. Tujuan & Latar Belakang
-Merampingkan **DJNeed `v1.0.0`** menjadi aplikasi utilitas harmonik satu layar yang **ringan, instan dibuka, fokus, dan bebas hambatan** untuk kebutuhan nyata DJ saat mixing maupun *prep*:
-1. Pencarian pasangan nada harmonik instan melalui **Interactive Camelot Wheel**.
-2. Perhitungan pergeseran nada terpendek (**semitone** & **cents**) melalui **Pitch-Shift Calculator**.
-3. Fondasi kode bersih & 100% offline dengan pipeline rilis otomatis terpisah untuk Android APK dan iOS unsigned `.ipa`.
+**DJNeed `v1.0.0`** difokuskan menjadi dua alat yang paling sering dipakai DJ sehari-hari secara **100% offline**:
+1. **Interactive Camelot Wheel (`Safe` & `Pro`)** untuk mencari lawan kunci yang pas beserta Traktor Open Key dan *scale notes*.
+2. **Offline Song Library (`track_ideas`)** untuk mencatat cepat lagu-lagu yang sedang didengar tapi belum sempat dimasukkan ke aplikasi DJ (Rekordbox/Serato/Traktor/djay), lengkap dengan status `To Add` / `Added` dan Backup/Restore `.json`.
 
 **Target Pengguna Sekunder (Reviewer Portofolio):** Rekruter dan engineer yang mengunduh APK atau Unsigned IPA langsung dari GitHub Releases untuk menguji kualitas arsitektur, responsivitas UI, dan kestabilan aplikasi tanpa perlu membuat akun.
 
 ---
 
-## 2. Ruang Lingkup Fitur MVP v1.0.0 (2-Tab Focused Harmonic Utility)
+## 2. Ruang Lingkup Fitur MVP v1.0.0 (2 Tab Fokus)
 
-Navigasi menggunakan *pill-highlight* bottom navbar simetris dengan 2 tab: **`Camelot`** dan **`Pitch`**.
+Navigasi menggunakan *pill-highlight* bottom navbar simetris dengan 2 tab: **`Camelot`** dan **`Library`**.
 
-### Tab 1 — Camelot (Interactive Camelot Wheel)
-- Menampilkan roda 24 kunci (`1A–12A` minor ring dalam, `1B–12B` major ring luar) dalam 1 layar penuh tanpa scroll.
-- Mengetuk segmen otomatis menyorot 4 pasangan harmonik aman: **Selected** (*Same Key*), **`+1 Energy`**, **`-1 Energy`**, dan **Relative Major/Minor**.
-- Dilengkapi **4 tombol *quick-jump*** simetris (grid 2×2) di bawah roda untuk langsung melompat ke kunci terkait.
-- Center hub menampilkan kode Camelot dan notasi standar kunci aktif.
+### Tab 1 — Camelot (Interactive Camelot Wheel & Compatible Keys)
+- Roda 24 kunci (`1A–12A` minor ring dalam, `1B–12B` major ring luar) dengan highlight visual real-time.
+- Kotak info kunci menampilkan **Camelot + Standard Key**, **Traktor Open Key** (mis. `9A · Em → Open Key 2m`), dan **7 not tangga nada** (*scale notes*).
+- Tombol cepat **`Add song to Library`** (ikon bookmark) langsung membuka form tambah lagu dengan **Key Camelot** sudah terisi otomatis.
+- Panel **Compatible Keys** dengan switch **`Safe` | `Pro`**:
+  - **`Safe`:** `Selected`, `+1 Energy`, `-1 Energy`, `Relative Major/Minor`.
+  - **`Pro`:** `+2 Boost` (*Peak-hour lift*), `+1 Semitone` (*Dramatic lift*), `Parallel Major/Minor` (*Same root bass*), dan `Mood Shift` (*Emotional blend*).
+- Ketuk tile mana pun untuk langsung melompat ke kunci tersebut.
 
-### Tab 2 — Pitch (Pitch-Shift Calculator & Harmonic Targets)
-- Pemilih **Track A Key** & **Track B Key** melalui *2-column 24-Key Camelot Grid Picker* (tanpa dropdown default).
-- Tombol tukar cepat (**Swap `⇄`**) di antara Track A dan Track B.
-- Menghitung jarak pergeseran nada terpendek dalam **semitone** (`-6` s.d. `+6`) dan **cents** (`× 100`), beserta status kompatibilitas (*Harmonic* / *Shift*).
-- Panel **Harmonic Targets** menampilkan 4 target harmonik untuk Track A beserta jumlah semitone untuk memindahkan Track B ke tiap target (tap untuk langsung menerapkan).
+### Tab 2 — Library (Offline Song Queue)
+- **Catat Cepat:** Hanya **1 field wajib (`Song Title`)**; **Artist**, **Tag** (`Idea`, `Opener`, `Peak`, `Sample`, `Mashup`), **Key Camelot**, **BPM**, dan **Notes** semuanya opsional.
+- **Checklist Status (`To Add` / `Added`):** Tandai lagu yang sudah masuk ke app DJ (otomatis dicoret & pindah ke bawah).
+- **Search & Filter Simetris:** Pencarian judul, artis, catatan, tag, atau key; filter status (`All` | `To Add` | `Added`) + filter `Tag`.
+- **Backup & Restore `.json`:** Export & Import daftar Library ke file `.json` lokal agar aman saat ganti HP atau reinstall.
 
 ---
 
-## 3. Batasan Platform & Non-Fungsional
+## 3. Skema Database Lokal (Drift / SQLite, `schemaVersion: 2`)
+- **`track_ideas`**: `id` (PK / UUID), `title`, `artist`, `tag`, `bpm` (nullable), `camelotKey` (nullable), `notes`, `isDone`, `createdAt`.
+- *(Tabel `analysis_cache` juga dipertahankan di schema untuk pengembangan Tab Inspect di `v1.1`.)*
+
+---
+
+## 4. Batasan Platform & Non-Fungsional
 - **Offline-First & Rp0:** Semua fitur wajib berjalan tanpa koneksi internet, tanpa backend, tanpa API eksternal, dan tanpa permission `INTERNET` yang tidak diperlukan.
-- **Responsivitas UI:** Target **60 fps** pada interaksi Camelot Wheel dan transisi picker.
-- **Estetika Konsisten:** Seluruh gap, tinggi kontrol, dan radius sudut mengikuti token geometri terpusat (`4px` grid & *concentric rounding*).
-- **iOS Sideload Rp0:** Jangan menambahkan *iOS App Extension* (Widget, Share Sheet, dll.) di v1.0.0 agar aman terhadap batas 10 App ID/7 hari dan 3 aplikasi aktif pada Apple ID gratis. Distribusi `.ipa` unsigned dapat dipasang via SideStore (LocalDevVPN), AltStore Classic, atau Sideloadly.
-- **Deployment Target:** Android `minSdk 24` (`arm64-v8a`), iOS minimal `15.0`.
+- **Responsivitas UI:** Target **60 fps** pada interaksi Camelot Wheel, switch `Safe`/`Pro`, dan perpindahan tab.
+- **Estetika Konsisten:** Seluruh gap diseragamkan **`12px`**, `pagePadding: 16px`, `radiusCard: 20px`, `radiusControl: 12px`, `radiusInnerPill: 8px`, tanpa padding `MediaQuery` bocor pada nested `GridView`/`ListView`.
+- **iOS Sideload Rp0:** Deployment target `15.0` tanpa *iOS App Extension* (aman untuk Apple ID gratis via SideStore/AltStore Classic/Sideloadly).
+- **Deployment Target Android:** `minSdk 24` (`arm64-v8a`).
 
 ---
 
-## 4. Strategi Build & Distribusi CI/CD (2 Opsi Terpisah)
-- **Android:** `.github/workflows/release-android.yml` (`ubuntu-latest`, Temurin JDK 17, Flutter `3.38.10`) → menghasilkan **`DJNeed-android-arm64-v8a.apk`** (trigger `workflow_dispatch`, tag `v*`, atau `android-v*`).
-- **iOS (Unsigned):** `.github/workflows/release-ios.yml` (`macos-latest`, Flutter `3.38.10`, CocoaPods, `--no-codesign`) → menghasilkan **`DJNeed-unsigned.ipa`** (trigger `workflow_dispatch`, tag `v*`, atau `ios-v*`).
+## 5. Strategi Build & Distribusi CI/CD (2 Opsi Terpisah)
+- **Android:** `.github/workflows/release-android.yml` (`ubuntu-latest`, Temurin JDK 17, Flutter `3.38.10`) → **`DJNeed-android-arm64-v8a.apk`** (trigger `workflow_dispatch`, tag `v*`, atau `android-v*`).
+- **iOS (Unsigned):** `.github/workflows/release-ios.yml` (`macos-latest`, Flutter `3.38.10`, CocoaPods, `--no-codesign`) → **`DJNeed-unsigned.ipa`** (trigger `workflow_dispatch`, tag `v*`, atau `ios-v*`).
 
 ---
 
-## 5. Out of Scope (Ditunda ke v1.1 – v2.0)
-- **v1.1:**
-  - Tap Tempo & Delay/Reverb Calculator (`1/4`–`1/16`, dotted & triplet).
-  - Tab **Inspect** (Metadata Reader, Quality Indicator, Full-Track Streaming BPM Analyzer native Kotlin/Swift + Dart `Isolate`, SQLite `analysis_cache`, `÷2`/`×2`).
-  - Tab **Vault** (Quick Track & Idea List `track_ideas` + checklist + search/filter + JSON Backup/Restore + tombol *Save to Vault* dari Inspect).
+## 6. Out of Scope (Ditunda ke v1.1 – v2.0)
+- **v1.1:** Pitch-Shift Calculator, Tap Tempo & Delay/Reverb Matrix, dan Tab **Inspect** (Metadata Reader, Quality Indicator, Full-Track Streaming BPM Analyzer native Kotlin/Swift + Dart `Isolate` + `analysis_cache`).
 - **v1.2:** Spectrogram / FFT penuh, Dynamic BPM, Live Mic BPM Detector, Master Tempo Off Simulator.
 - **v1.3:** Interactive Waveform + Cue Points + Cue Sheet Export.
 - **v2.0:** Real-Time Analyzer (RTA), dB Meter, dan A-B Loop Practice Player.
 
 ---
 
-## 6. Acceptance Criteria v1.0.0
-- [ ] Aplikasi berjalan 100% dalam mode pesawat (offline).
-- [ ] Interactive Camelot Wheel responsif (60 fps) dan menyorot pasangan harmonik dengan wrap-around `12 ↔ 1` yang akurat.
-- [ ] Pitch-Shift Calculator mengembalikan jarak semitone (`-6..+6`) & cents terpendek secara akurat untuk seluruh kombinasi kunci.
-- [ ] Tampilan bersih, minimalis, simetris, header *centered*, tanpa dot/LED, tanpa emot, dan tanpa warna neon.
-- [ ] Dua workflow GitHub Actions terpisah (`release-android.yml` & `release-ios.yml`) menghasilkan `DJNeed-android-arm64-v8a.apk` dan `DJNeed-unsigned.ipa`.
+## 7. Acceptance Criteria v1.0.0
+- [ ] Seluruh fitur berjalan 100% dalam mode pesawat (offline).
+- [ ] Camelot Wheel akurat di mode `Safe` & `Pro` (termasuk wrap-around `12 ↔ 1`, `Open Key`, dan 7 *scale notes*).
+- [ ] Shortcut *Add song to Library* dari tab Camelot menyimpan lagu dengan Key Camelot terisi otomatis.
+- [ ] Library mendukung CRUD, checklist `To Add` / `Added`, search & filter simetris, serta Backup/Restore JSON utuh.
+- [ ] Dua workflow GitHub Actions terpisah menghasilkan `DJNeed-android-arm64-v8a.apk` dan `DJNeed-unsigned.ipa`.

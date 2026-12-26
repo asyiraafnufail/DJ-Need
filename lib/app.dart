@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/state/app_providers.dart';
 import 'core/theme/app_theme.dart';
 import 'features/harmonic_lab/presentation/camelot_screen.dart';
-import 'features/harmonic_lab/presentation/pitch_shift_screen.dart';
+import 'features/vault/presentation/vault_screen.dart';
 
 class DJNeedApp extends ConsumerWidget {
   const DJNeedApp({super.key});
@@ -31,7 +31,7 @@ class DJNeedApp extends ConsumerWidget {
                 index: tabIndex,
                 children: const [
                   CamelotScreen(),
-                  PitchShiftScreen(),
+                  VaultScreen(),
                 ],
               ),
               Positioned(
@@ -75,7 +75,7 @@ class _TwoTabPillNavbar extends StatelessWidget {
   Widget build(BuildContext context) {
     const items = [
       (icon: Icons.donut_large_rounded, label: 'Camelot'),
-      (icon: Icons.tune_rounded, label: 'Pitch'),
+      (icon: Icons.library_music_rounded, label: 'Library'),
     ];
 
     return Container(

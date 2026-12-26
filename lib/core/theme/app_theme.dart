@@ -13,9 +13,9 @@ abstract final class AppTheme {
 
   // Shared geometry tokens for strict 4px symmetry & concentric rounding.
   static const double pagePadding = 16.0;
-  static const double sectionGap = 14.0;
+  static const double sectionGap = 12.0;
   static const double elementGap = 12.0;
-  static const double gridGap = 10.0;
+  static const double gridGap = 12.0;
   static const double cardPadding = 16.0;
   static const double radiusCard = 20.0;
   static const double radiusControl = 12.0;
