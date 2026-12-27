@@ -335,7 +335,7 @@ class _BpmScreenState extends ConsumerState<BpmScreen> {
                     crossAxisSpacing: AppTheme.gridGap,
                     mainAxisExtent: AppTheme.responsiveTileHeight(
                       context,
-                      base: 76.0,
+                      base: 80.0,
                     ),
                   ),
                   children: List.generate(bridges.length, (i) {
@@ -531,7 +531,7 @@ class _BridgeTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppTheme.radiusControl),
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppTheme.radiusControl),
             border: Border.all(color: accent.withValues(alpha: 0.3)),
@@ -541,16 +541,20 @@ class _BridgeTile extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    bridge.title,
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w500,
-                      color: accent,
+                  Expanded(
+                    child: Text(
+                      bridge.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w500,
+                        color: accent,
+                      ),
                     ),
                   ),
+                  const SizedBox(width: 4),
                   Text(
                     bridge.ratioLabel,
                     style: AppTheme.monoReadout.copyWith(
@@ -561,9 +565,14 @@ class _BridgeTile extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 2),
-              Text(
-                '${bridge.bpm.toStringAsFixed(1)} BPM',
-                style: AppTheme.monoReadout.copyWith(fontSize: 13.5),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  '${bridge.bpm.toStringAsFixed(1)} BPM',
+                  maxLines: 1,
+                  style: AppTheme.monoReadout.copyWith(fontSize: 13.5),
+                ),
               ),
               const SizedBox(height: 2),
               Text(

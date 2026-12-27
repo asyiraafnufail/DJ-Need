@@ -469,7 +469,7 @@ class _EmptyVaultState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hPad = AppTheme.responsiveHorizontalPadding(context);
-    return Padding(
+    return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
         hPad.left,
         0,

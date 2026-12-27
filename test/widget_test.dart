@@ -70,6 +70,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('Pro'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Pro'));
     await tester.pumpAndSettle();
 
@@ -79,6 +81,8 @@ void main() {
     await tester.tap(find.text('Library'));
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('Add Song'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Add Song'));
     await tester.pumpAndSettle();
 

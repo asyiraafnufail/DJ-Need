@@ -180,7 +180,7 @@ class _CamelotScreenState extends ConsumerState<CamelotScreen> {
                             crossAxisSpacing: AppTheme.gridGap,
                             mainAxisExtent: AppTheme.responsiveTileHeight(
                               context,
-                              base: 76.0,
+                              base: 80.0,
                             ),
                           ),
                           children: _mode == _MatchMode.safe
@@ -283,7 +283,7 @@ class _CompatibleKeyTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppTheme.radiusControl),
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppTheme.radiusControl),
             border: Border.all(
@@ -292,33 +292,38 @@ class _CompatibleKeyTile extends StatelessWidget {
                   : accent.withValues(alpha: 0.3),
             ),
           ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w500,
-                  color: accent,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w500,
+                    color: accent,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                keyLabel,
-                style: AppTheme.monoReadout.copyWith(fontSize: 13.5),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                tip,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTheme.caption.copyWith(fontSize: 10),
-              ),
-            ],
+                const SizedBox(height: 2),
+                Text(
+                  keyLabel,
+                  maxLines: 1,
+                  style: AppTheme.monoReadout.copyWith(fontSize: 13.5),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  tip,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.caption.copyWith(fontSize: 10),
+                ),
+              ],
+            ),
           ),
         ),
       ),

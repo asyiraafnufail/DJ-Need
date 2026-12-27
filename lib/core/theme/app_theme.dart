@@ -41,9 +41,9 @@ abstract final class AppTheme {
 
   /// Scaled tile height for 2×2 grids so tiles stay crisp on tablets and
   /// never overflow vertically on narrow screens or enlarged text scales.
-  static double responsiveTileHeight(BuildContext context, {double base = 76.0}) {
+  static double responsiveTileHeight(BuildContext context, {double base = 82.0}) {
     final scale = MediaQuery.textScalerOf(context).scale(1.0);
-    return (base * scale).clamp(base, base * 1.35);
+    return (base * scale).clamp(base, base * 1.45);
   }
 
   // Restrained, desaturated functional colors.
