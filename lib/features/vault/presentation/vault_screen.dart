@@ -1024,24 +1024,29 @@ class _OptionalKeyButton extends StatelessWidget {
           child: Row(
             children: [
               Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Key (opt)', style: AppTheme.caption.copyWith(fontSize: 10.5)),
-                    const SizedBox(height: 2),
-                    Text(
-                      selectedKey == null
-                          ? 'None'
-                          : '${selectedKey!.camelot} · ${selectedKey!.standardName}',
-                      style: AppTheme.monoReadout.copyWith(
-                        fontSize: 15,
-                        color: selectedKey == null
-                            ? AppTheme.textMuted
-                            : AppTheme.textPrimary,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Key (opt)', style: AppTheme.caption.copyWith(fontSize: 10.5)),
+                      const SizedBox(height: 2),
+                      Text(
+                        selectedKey == null
+                            ? 'None'
+                            : '${selectedKey!.camelot} · ${selectedKey!.standardName}',
+                        maxLines: 1,
+                        style: AppTheme.monoReadout.copyWith(
+                          fontSize: 15,
+                          color: selectedKey == null
+                              ? AppTheme.textMuted
+                              : AppTheme.textPrimary,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
               if (selectedKey != null)
