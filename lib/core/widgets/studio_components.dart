@@ -414,6 +414,7 @@ Future<MusicalKey?> showCamelotKeyPicker(
 }) {
   return showModalBottomSheet<MusicalKey>(
     context: context,
+    useSafeArea: true,
     backgroundColor: AppTheme.bgCard,
     isScrollControlled: true,
     shape: const RoundedRectangleBorder(

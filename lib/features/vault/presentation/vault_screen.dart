@@ -27,6 +27,7 @@ Future<TrackIdea?> showTrackIdeaEditor(
 }) {
   return showModalBottomSheet<TrackIdea>(
     context: context,
+    useSafeArea: true,
     isScrollControlled: true,
     backgroundColor: AppTheme.bgCard,
     shape: const RoundedRectangleBorder(
@@ -147,6 +148,7 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
   Future<void> _pickTagFilter() async {
     final selected = await showModalBottomSheet<String>(
       context: context,
+      useSafeArea: true,
       backgroundColor: AppTheme.bgCard,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -743,145 +745,233 @@ class _IdeaEditorSheetState extends State<_IdeaEditorSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(
-        AppTheme.pagePadding,
-        12,
-        AppTheme.pagePadding,
-        16 + bottomInset,
-      ),
-      child: Form(
-        key: _formKey,
-        child: SingleChildScrollView(
+      padding: EdgeInsets.only(bottom: bottomInset),
+      child: SafeArea(
+        top: false,
+        child: Form(
+          key: _formKey,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: AppTheme.border,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
+              // Pinned header: stays reachable above keyboard & clear of notch.
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppTheme.pagePadding,
+                  10,
+                  AppTheme.pagePadding,
+                  12,
                 ),
-              ),
-              const SizedBox(height: 14),
-              Center(
-                child: Text(
-                  widget.existing == null ? 'Add Song' : 'Edit Song',
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                ),
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _title,
-                autofocus: widget.existing == null,
-                decoration: const InputDecoration(
-                  labelText: 'Song Title',
-                  hintText: 'e.g. Delilah (pull me out of this)',
-                ),
-                validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
-              ),
-              const SizedBox(height: AppTheme.gridGap),
-              TextFormField(
-                controller: _artist,
-                decoration: const InputDecoration(
-                  labelText: 'Artist (optional)',
-                ),
-              ),
-              const SizedBox(height: AppTheme.elementGap),
-              const Text('Tag', style: AppTheme.caption),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: kIdeaTags.map((tag) {
-                  final active = _tag == tag;
-                  return GestureDetector(
-                    onTap: () {
-                      HapticFeedback.selectionClick();
-                      setState(() => _tag = tag);
-                    },
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 140),
-                      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 36,
+                      height: 4,
                       decoration: BoxDecoration(
-                        color: active ? AppTheme.bgPillActive : AppTheme.bgElevated,
-                        borderRadius: BorderRadius.circular(AppTheme.radiusPill),
-                        border: Border.all(
-                          color: active ? AppTheme.textSecondary : AppTheme.border,
+                        color: AppTheme.border,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: MinimalIconButton(
+                            icon: Icons.close_rounded,
+                            tooltip: 'Close',
+                            isCircular: true,
+                            onTap: () => Navigator.pop(context),
+                          ),
                         ),
-                      ),
-                      child: Text(
-                        tag,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: active ? FontWeight.w600 : FontWeight.w500,
-                          color: active ? AppTheme.textPrimary : AppTheme.textSecondary,
+                        Text(
+                          widget.existing == null ? 'Add Song' : 'Edit Song',
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            color: AppTheme.textPrimary,
+                          ),
                         ),
-                      ),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: Tooltip(
+                            message: 'Save',
+                            child: Material(
+                              color: AppTheme.textPrimary,
+                              shape: const CircleBorder(),
+                              child: InkWell(
+                                customBorder: const CircleBorder(),
+                                onTap: () {
+                                  HapticFeedback.selectionClick();
+                                  _save();
+                                },
+                                child: const SizedBox(
+                                  width: 38,
+                                  height: 38,
+                                  child: Icon(
+                                    Icons.check_rounded,
+                                    size: 20,
+                                    color: AppTheme.bgScaffold,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  );
-                }).toList(),
-              ),
-              const SizedBox(height: AppTheme.elementGap),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Expanded(
-                    flex: 5,
-                    child: _OptionalKeyButton(
-                      selectedKey: _camelotKey,
-                      onSelected: (k) => setState(() => _camelotKey = k),
-                      onClear: () => setState(() => _camelotKey = null),
-                    ),
-                  ),
-                  const SizedBox(width: AppTheme.gridGap),
-                  Expanded(
-                    flex: 4,
-                    child: SizedBox(
-                      height: AppTheme.keyButtonHeight,
-                      child: TextFormField(
-                        controller: _bpm,
-                        expands: true,
-                        maxLines: null,
-                        textAlignVertical: TextAlignVertical.center,
-                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        style: AppTheme.monoReadout.copyWith(fontSize: 16),
-                        decoration: const InputDecoration(labelText: 'BPM (opt)'),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppTheme.elementGap),
-              TextFormField(
-                controller: _notes,
-                maxLines: 3,
-                decoration: const InputDecoration(
-                  labelText: 'Notes (optional)',
-                  hintText: 'Good opener, check drop at 01:30',
+                  ],
                 ),
               ),
-              const SizedBox(height: 16),
-              SizedBox(
-                height: AppTheme.controlHeight,
-                child: FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppTheme.textPrimary,
-                    foregroundColor: AppTheme.bgScaffold,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppTheme.radiusControl),
-                    ),
+              const Divider(height: 1),
+              Flexible(
+                child: SingleChildScrollView(
+                  keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                  physics: const BouncingScrollPhysics(
+                    parent: AlwaysScrollableScrollPhysics(),
                   ),
-                  onPressed: _save,
-                  child: const Text(
-                    'Save',
-                    style: TextStyle(fontWeight: FontWeight.w600),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppTheme.pagePadding,
+                    14,
+                    AppTheme.pagePadding,
+                    16,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      TextFormField(
+                        controller: _title,
+                        autofocus: widget.existing == null,
+                        textInputAction: TextInputAction.next,
+                        decoration: const InputDecoration(
+                          labelText: 'Song Title',
+                          hintText: 'e.g. Delilah (pull me out of this)',
+                        ),
+                        validator: (v) =>
+                            (v == null || v.trim().isEmpty) ? 'Required' : null,
+                      ),
+                      const SizedBox(height: AppTheme.gridGap),
+                      TextFormField(
+                        controller: _artist,
+                        textInputAction: TextInputAction.next,
+                        decoration: const InputDecoration(
+                          labelText: 'Artist (optional)',
+                        ),
+                      ),
+                      const SizedBox(height: AppTheme.elementGap),
+                      const Text('Tag', style: AppTheme.caption),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: kIdeaTags.map((tag) {
+                          final active = _tag == tag;
+                          return GestureDetector(
+                            onTap: () {
+                              HapticFeedback.selectionClick();
+                              setState(() => _tag = tag);
+                            },
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 140),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 13,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                color: active
+                                    ? AppTheme.bgPillActive
+                                    : AppTheme.bgElevated,
+                                borderRadius:
+                                    BorderRadius.circular(AppTheme.radiusPill),
+                                border: Border.all(
+                                  color: active
+                                      ? AppTheme.textSecondary
+                                      : AppTheme.border,
+                                ),
+                              ),
+                              child: Text(
+                                tag,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight:
+                                      active ? FontWeight.w600 : FontWeight.w500,
+                                  color: active
+                                      ? AppTheme.textPrimary
+                                      : AppTheme.textSecondary,
+                                ),
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                      const SizedBox(height: AppTheme.elementGap),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Expanded(
+                            flex: 5,
+                            child: _OptionalKeyButton(
+                              selectedKey: _camelotKey,
+                              onSelected: (k) => setState(() => _camelotKey = k),
+                              onClear: () => setState(() => _camelotKey = null),
+                            ),
+                          ),
+                          const SizedBox(width: AppTheme.gridGap),
+                          Expanded(
+                            flex: 4,
+                            child: SizedBox(
+                              height: AppTheme.keyButtonHeight,
+                              child: TextFormField(
+                                controller: _bpm,
+                                expands: true,
+                                maxLines: null,
+                                textAlignVertical: TextAlignVertical.center,
+                                keyboardType: const TextInputType.numberWithOptions(
+                                  decimal: true,
+                                ),
+                                style: AppTheme.monoReadout.copyWith(fontSize: 16),
+                                decoration:
+                                    const InputDecoration(labelText: 'BPM (opt)'),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppTheme.elementGap),
+                      TextFormField(
+                        controller: _notes,
+                        maxLines: 3,
+                        decoration: const InputDecoration(
+                          labelText: 'Notes (optional)',
+                          hintText: 'Good opener, check drop at 01:30',
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      SizedBox(
+                        height: AppTheme.controlHeight,
+                        child: FilledButton(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: AppTheme.textPrimary,
+                            foregroundColor: AppTheme.bgScaffold,
+                            shape: RoundedRectangleBorder(
+                              borderRadius:
+                                  BorderRadius.circular(AppTheme.radiusControl),
+                            ),
+                          ),
+                          onPressed: _save,
+                          child: const Text(
+                            'Save',
+                            style: TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
