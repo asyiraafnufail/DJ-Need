@@ -28,6 +28,7 @@ Future<TrackIdea?> showTrackIdeaEditor(
   return showModalBottomSheet<TrackIdea>(
     context: context,
     useSafeArea: true,
+    constraints: const BoxConstraints(maxWidth: AppTheme.maxContentWidth),
     isScrollControlled: true,
     backgroundColor: AppTheme.bgCard,
     shape: const RoundedRectangleBorder(
@@ -149,6 +150,7 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
     final selected = await showModalBottomSheet<String>(
       context: context,
       useSafeArea: true,
+      constraints: const BoxConstraints(maxWidth: AppTheme.maxContentWidth),
       backgroundColor: AppTheme.bgCard,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -233,6 +235,7 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
 
     final topPad = MinimalHeader.topClearance(context);
     final bottomPad = MinimalHeader.bottomNavClearance(context);
+    final hPad = AppTheme.responsiveHorizontalPadding(context);
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -242,10 +245,10 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
             children: [
               SizedBox(height: topPad),
               Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppTheme.pagePadding,
+                padding: EdgeInsets.fromLTRB(
+                  hPad.left,
                   0,
-                  AppTheme.pagePadding,
+                  hPad.right,
                   AppTheme.elementGap,
                 ),
                 child: Column(
@@ -327,9 +330,9 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
 
                     return ListView.separated(
                       padding: EdgeInsets.fromLTRB(
-                        AppTheme.pagePadding,
+                        hPad.left,
                         0,
-                        AppTheme.pagePadding,
+                        hPad.right,
                         bottomPad + 60,
                       ),
                       itemCount: filtered.length,
@@ -377,7 +380,7 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
           ),
           if (ideasAsync.valueOrNull?.isNotEmpty == true)
             Positioned(
-              right: AppTheme.pagePadding,
+              right: hPad.right,
               bottom: 0,
               child: SafeArea(
                 top: false,
@@ -465,11 +468,12 @@ class _EmptyVaultState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final hPad = AppTheme.responsiveHorizontalPadding(context);
     return Padding(
       padding: EdgeInsets.fromLTRB(
-        AppTheme.pagePadding,
+        hPad.left,
         0,
-        AppTheme.pagePadding,
+        hPad.right,
         MinimalHeader.bottomNavClearance(context),
       ),
       child: SurfaceCard(

@@ -46,12 +46,12 @@ class MinimalHeader extends StatelessWidget {
       ),
       child: SafeArea(
         bottom: false,
+        left: false,
+        right: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppTheme.pagePadding,
-            8,
-            AppTheme.pagePadding,
-            8,
+          padding: AppTheme.responsiveHorizontalPadding(context).copyWith(
+            top: 8,
+            bottom: 8,
           ),
           child: Container(
             width: double.infinity,
@@ -306,15 +306,21 @@ class PillSegmentedControl<T> extends StatelessWidget {
                         }
                       : null,
                   child: Center(
-                    child: AnimatedDefaultTextStyle(
-                      duration: const Duration(milliseconds: 200),
-                      curve: Curves.easeOutCubic,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
-                        color: isActive ? AppTheme.textPrimary : AppTheme.textMuted,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: AnimatedDefaultTextStyle(
+                          duration: const Duration(milliseconds: 200),
+                          curve: Curves.easeOutCubic,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
+                            color: isActive ? AppTheme.textPrimary : AppTheme.textMuted,
+                          ),
+                          child: Text(labelBuilder(item), maxLines: 1),
+                        ),
                       ),
-                      child: Text(labelBuilder(item)),
                     ),
                   ),
                 ),
@@ -415,6 +421,7 @@ Future<MusicalKey?> showCamelotKeyPicker(
   return showModalBottomSheet<MusicalKey>(
     context: context,
     useSafeArea: true,
+    constraints: const BoxConstraints(maxWidth: AppTheme.maxContentWidth),
     backgroundColor: AppTheme.bgCard,
     isScrollControlled: true,
     shape: const RoundedRectangleBorder(

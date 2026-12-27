@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -48,6 +50,9 @@ class _CamelotScreenState extends ConsumerState<CamelotScreen> {
 
     final topPad = MinimalHeader.topClearance(context);
     final bottomPad = MinimalHeader.bottomNavClearance(context);
+    final hPad = AppTheme.responsiveHorizontalPadding(context);
+    final screenSize = MediaQuery.sizeOf(context);
+    final isLandscape = screenSize.height < screenSize.width;
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -55,9 +60,9 @@ class _CamelotScreenState extends ConsumerState<CamelotScreen> {
         children: [
           ListView(
             padding: EdgeInsets.fromLTRB(
-              AppTheme.pagePadding,
+              hPad.left,
               topPad,
-              AppTheme.pagePadding,
+              hPad.right,
               bottomPad,
             ),
             children: [
@@ -68,7 +73,10 @@ class _CamelotScreenState extends ConsumerState<CamelotScreen> {
                       Center(
                         child: LayoutBuilder(
                           builder: (context, constraints) {
-                            final wheelSize = constraints.maxWidth.clamp(240.0, 304.0);
+                            final wheelCap = isLandscape
+                                ? math.min(constraints.maxWidth, screenSize.height * 0.42)
+                                : constraints.maxWidth;
+                            final wheelSize = wheelCap.clamp(200.0, 304.0);
                             return GestureDetector(
                               onTapDown: (details) {
                                 final hit = CamelotWheelPainter.keyAtPosition(
@@ -102,13 +110,15 @@ class _CamelotScreenState extends ConsumerState<CamelotScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Row(
+                                  Wrap(
+                                    spacing: 8,
+                                    runSpacing: 2,
+                                    crossAxisAlignment: WrapCrossAlignment.center,
                                     children: [
                                       Text(
                                         '${_selectedKey.camelot} · ${_selectedKey.standardName}',
                                         style: AppTheme.monoReadout.copyWith(fontSize: 14),
                                       ),
-                                      const SizedBox(width: 8),
                                       Text(
                                         'Open Key ${_selectedKey.openKey}',
                                         style: AppTheme.caption,
@@ -116,11 +126,16 @@ class _CamelotScreenState extends ConsumerState<CamelotScreen> {
                                     ],
                                   ),
                                   const SizedBox(height: 4),
-                                  Text(
-                                    scaleNotes.join('  '),
-                                    style: AppTheme.monoReadout.copyWith(
-                                      fontSize: 12,
-                                      color: AppTheme.textSecondary,
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerLeft,
+                                    child: Text(
+                                      scaleNotes.join('  '),
+                                      maxLines: 1,
+                                      style: AppTheme.monoReadout.copyWith(
+                                        fontSize: 12,
+                                        color: AppTheme.textSecondary,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -154,15 +169,20 @@ class _CamelotScreenState extends ConsumerState<CamelotScreen> {
                         duration: const Duration(milliseconds: 180),
                         switchInCurve: Curves.easeOut,
                         switchOutCurve: Curves.easeIn,
-                        child: GridView.count(
+                        child: GridView(
                           key: ValueKey(_mode),
                           padding: EdgeInsets.zero,
-                          crossAxisCount: 2,
                           shrinkWrap: true,
                           physics: const NeverScrollableScrollPhysics(),
-                          mainAxisSpacing: AppTheme.gridGap,
-                          crossAxisSpacing: AppTheme.gridGap,
-                          childAspectRatio: 2.15,
+                          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 2,
+                            mainAxisSpacing: AppTheme.gridGap,
+                            crossAxisSpacing: AppTheme.gridGap,
+                            mainAxisExtent: AppTheme.responsiveTileHeight(
+                              context,
+                              base: 76.0,
+                            ),
+                          ),
                           children: _mode == _MatchMode.safe
                               ? safeMatches.map(_buildSafeTile).toList()
                               : proMatches.map(_buildProTile).toList(),

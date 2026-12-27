@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 /// Minimalist, modern, flat matte charcoal theme for DJNeed.
@@ -23,6 +25,26 @@ abstract final class AppTheme {
   static const double radiusPill = 999.0;
   static const double controlHeight = 48.0;
   static const double keyButtonHeight = 58.0;
+  static const double maxContentWidth = 560.0;
+
+  /// Responsive horizontal padding that clears landscape side notches and
+  /// centers content at [maxContentWidth] on tablets / wide screens.
+  static EdgeInsets responsiveHorizontalPadding(BuildContext context) {
+    final safe = MediaQuery.paddingOf(context);
+    final availWidth = MediaQuery.sizeOf(context).width - safe.left - safe.right;
+    final side = math.max(pagePadding, (availWidth - maxContentWidth) / 2.0);
+    return EdgeInsets.only(
+      left: safe.left + side,
+      right: safe.right + side,
+    );
+  }
+
+  /// Scaled tile height for 2×2 grids so tiles stay crisp on tablets and
+  /// never overflow vertically on narrow screens or enlarged text scales.
+  static double responsiveTileHeight(BuildContext context, {double base = 76.0}) {
+    final scale = MediaQuery.textScalerOf(context).scale(1.0);
+    return (base * scale).clamp(base, base * 1.35);
+  }
 
   // Restrained, desaturated functional colors.
   static const Color accentPrimary = Color(0xFFF2F4F8);

@@ -138,6 +138,7 @@ class _BpmScreenState extends ConsumerState<BpmScreen> {
 
     final topPad = MinimalHeader.topClearance(context);
     final bottomPad = MinimalHeader.bottomNavClearance(context);
+    final hPad = AppTheme.responsiveHorizontalPadding(context);
 
     final bridgeAccents = [
       AppTheme.accentSage,
@@ -152,9 +153,9 @@ class _BpmScreenState extends ConsumerState<BpmScreen> {
         children: [
           ListView(
             padding: EdgeInsets.fromLTRB(
-              AppTheme.pagePadding,
+              hPad.left,
               topPad,
-              AppTheme.pagePadding,
+              hPad.right,
               bottomPad,
             ),
             children: [
@@ -211,27 +212,34 @@ class _BpmScreenState extends ConsumerState<BpmScreen> {
                                   const SizedBox(height: 10),
                                   Row(
                                     children: [
-                                      _NudgeButton(
-                                        label: '-1',
-                                        onTap: () {
-                                          HapticFeedback.selectionClick();
-                                          _setBpm(_bpm - 1);
-                                        },
-                                      ),
-                                      const SizedBox(width: 8),
                                       Expanded(
+                                        flex: 2,
+                                        child: _NudgeButton(
+                                          label: '-1',
+                                          onTap: () {
+                                            HapticFeedback.selectionClick();
+                                            _setBpm(_bpm - 1);
+                                          },
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        flex: 3,
                                         child: _NudgeButton(
                                           label: 'Reset',
                                           onTap: _resetTapTempo,
                                         ),
                                       ),
-                                      const SizedBox(width: 8),
-                                      _NudgeButton(
-                                        label: '+1',
-                                        onTap: () {
-                                          HapticFeedback.selectionClick();
-                                          _setBpm(_bpm + 1);
-                                        },
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        flex: 2,
+                                        child: _NudgeButton(
+                                          label: '+1',
+                                          onTap: () {
+                                            HapticFeedback.selectionClick();
+                                            _setBpm(_bpm + 1);
+                                          },
+                                        ),
                                       ),
                                     ],
                                   ),
@@ -317,14 +325,19 @@ class _BpmScreenState extends ConsumerState<BpmScreen> {
               // Card 2: Tempo Bridges (2x2 Grid)
               SurfaceCard(
                 title: 'Tempo Bridges',
-                child: GridView.count(
+                child: GridView(
                   padding: EdgeInsets.zero,
-                  crossAxisCount: 2,
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  mainAxisSpacing: AppTheme.gridGap,
-                  crossAxisSpacing: AppTheme.gridGap,
-                  childAspectRatio: 2.15,
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    mainAxisSpacing: AppTheme.gridGap,
+                    crossAxisSpacing: AppTheme.gridGap,
+                    mainAxisExtent: AppTheme.responsiveTileHeight(
+                      context,
+                      base: 76.0,
+                    ),
+                  ),
                   children: List.generate(bridges.length, (i) {
                     final bridge = bridges[i];
                     final accent = bridgeAccents[i % bridgeAccents.length];
@@ -402,9 +415,14 @@ class _BpmScreenState extends ConsumerState<BpmScreen> {
                               children: [
                                 const Text('Pitch %', style: AppTheme.caption),
                                 const SizedBox(height: 2),
-                                Text(
-                                  pitchResult.formattedPercent,
-                                  style: AppTheme.monoReadout.copyWith(fontSize: 24),
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    pitchResult.formattedPercent,
+                                    maxLines: 1,
+                                    style: AppTheme.monoReadout.copyWith(fontSize: 24),
+                                  ),
                                 ),
                               ],
                             ),
@@ -415,11 +433,16 @@ class _BpmScreenState extends ConsumerState<BpmScreen> {
                               children: [
                                 const Text('Delta', style: AppTheme.caption),
                                 const SizedBox(height: 2),
-                                Text(
-                                  pitchResult.formattedDelta,
-                                  style: AppTheme.monoReadout.copyWith(
-                                    fontSize: 20,
-                                    color: AppTheme.textSecondary,
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerRight,
+                                  child: Text(
+                                    pitchResult.formattedDelta,
+                                    maxLines: 1,
+                                    style: AppTheme.monoReadout.copyWith(
+                                      fontSize: 20,
+                                      color: AppTheme.textSecondary,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -464,18 +487,22 @@ class _NudgeButton extends StatelessWidget {
         onTap: onTap,
         child: Container(
           height: 34,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 6),
           alignment: Alignment.center,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppTheme.radiusInnerPill),
             border: Border.all(color: AppTheme.border),
           ),
-          child: Text(
-            label,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: AppTheme.textPrimary,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              maxLines: 1,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: AppTheme.textPrimary,
+              ),
             ),
           ),
         ),

@@ -19,6 +19,18 @@ class DJNeedApp extends ConsumerWidget {
       title: 'DJNeed',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.dark,
+      builder: (context, child) {
+        final mq = MediaQuery.of(context);
+        return MediaQuery(
+          data: mq.copyWith(
+            textScaler: mq.textScaler.clamp(
+              minScaleFactor: 0.85,
+              maxScaleFactor: 1.3,
+            ),
+          ),
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
       home: AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle.light.copyWith(
           statusBarColor: Colors.transparent,
@@ -36,25 +48,30 @@ class DJNeedApp extends ConsumerWidget {
                   VaultScreen(),
                 ],
               ),
-              Positioned(
-                left: AppTheme.pagePadding,
-                right: AppTheme.pagePadding,
-                bottom: 0,
-                child: SafeArea(
-                  top: false,
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: _PillNavbar(
-                      selectedIndex: tabIndex,
-                      onSelected: (index) {
-                        if (index != tabIndex) {
-                          HapticFeedback.selectionClick();
-                          ref.read(activeTabIndexProvider.notifier).state = index;
-                        }
-                      },
+              Builder(
+                builder: (context) {
+                  final hPad = AppTheme.responsiveHorizontalPadding(context);
+                  return Positioned(
+                    left: hPad.left,
+                    right: hPad.right,
+                    bottom: 0,
+                    child: SafeArea(
+                      top: false,
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: _PillNavbar(
+                          selectedIndex: tabIndex,
+                          onSelected: (index) {
+                            if (index != tabIndex) {
+                              HapticFeedback.selectionClick();
+                              ref.read(activeTabIndexProvider.notifier).state = index;
+                            }
+                          },
+                        ),
+                      ),
                     ),
-                  ),
-                ),
+                  );
+                },
               ),
             ],
           ),
@@ -133,20 +150,28 @@ class _PillNavbar extends StatelessWidget {
                       curve: Curves.easeOutCubic,
                       tween: ColorTween(end: targetColor),
                       builder: (context, color, _) {
-                        return Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(item.icon, size: 18, color: color),
-                            const SizedBox(width: 8),
-                            Text(
-                              item.label,
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: active ? FontWeight.w600 : FontWeight.w500,
-                                color: color,
-                              ),
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(item.icon, size: 18, color: color),
+                                const SizedBox(width: 6),
+                                Text(
+                                  item.label,
+                                  maxLines: 1,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight:
+                                        active ? FontWeight.w600 : FontWeight.w500,
+                                    color: color,
+                                  ),
+                                ),
+                              ],
                             ),
-                          ],
+                          ),
                         );
                       },
                     ),
