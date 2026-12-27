@@ -1,19 +1,19 @@
 # Agent Execution Plan (Antigravity IDE)
-## Project: DJNeed — Camelot, BPM & Offline Library (`v1.0.0`)
+## Project: DJNeed — Camelot, BPM & Offline Library (`v1.1.0`)
 
-Dokumen ini adalah instruksi kerja terstruktur untuk **AI Agent di Antigravity IDE**. Scope aktif **`v1.0.0`** adalah **3 tab fokus (`Camelot`, `BPM`, & `Library`)**. Blueprint teknis untuk **`Inspect`**, **Pitch-Shift Key Calculator**, dan **Delay Matrix** tetap disimpan di bagian **Appendix (`v1.1`)**.
+Dokumen ini adalah instruksi kerja terstruktur untuk **AI Agent di Antigravity IDE**. **`v1.0.0`** (`Camelot` + `Library`) sudah dirilis di GitHub. Scope aktif **`v1.1.0`** adalah **3 tab fokus (`Camelot`, `BPM`, & `Library`)**. Blueprint teknis untuk **`Inspect`**, **Pitch-Shift Key Calculator**, dan **Delay Matrix** tetap disimpan di bagian **Appendix (`v1.2`)**.
 
 ---
 
 ## 0. Hard Constraints (Wajib Dipatuhi)
 1. **Rp0 & 100% Offline-First:** Jangan tambahkan Firebase, Supabase, analytics berbayar, atau API eksternal apa pun. Jangan tambahkan permission `INTERNET` di `android/app/src/main/AndroidManifest.xml`.
-2. **Dilarang Memakai `ffmpeg_kit_flutter`:** Gunakan native decoder via `MethodChannel` saat mengaktifkan fitur `Inspect` di `v1.1`.
+2. **Dilarang Memakai `ffmpeg_kit_flutter`:** Gunakan native decoder via `MethodChannel` saat mengaktifkan fitur `Inspect` di `v1.2`.
 3. **iOS Sideload Safe:** Set iOS deployment target ke `15.0` (termasuk `ios/Podfile` dan `AppFrameworkInfo.plist`). **Jangan** tambahkan iOS App Extension (Widget, Share Extension, dll.).
 4. **Minimalist UI & Symmetrical Spacing:** Matte charcoal, rounded simetris (`sectionGap`/`elementGap`/`gridGap`: `12px`, `pagePadding`: `16px`, `radiusCard`: `20px`, `radiusControl`: `12px`, `radiusInnerPill`: `8px`), header *centered*, navbar *pill highlight*, tanpa dot/LED/emot/neon. Selalu beri `padding: EdgeInsets.zero` pada nested `GridView`/`ListView`.
 
 ---
 
-## 1. Struktur Aktif (`v1.0.0` — 3 Tab)
+## 1. Struktur Aktif (`v1.1.0` — 3 Tab)
 ```text
 lib/
 ├── main.dart
@@ -37,7 +37,7 @@ lib/
         └── presentation/vault_screen.dart           # Library UI + showTrackIdeaEditor()
 ```
 
-*(Catatan: Modul `features/inspector/` serta native decoder Kotlin/Swift tetap disimpan utuh di repo untuk diaktifkan kembali pada `v1.1`.)*
+*(Catatan: Modul `features/inspector/` serta native decoder Kotlin/Swift tetap disimpan utuh di repo untuk diaktifkan kembali pada `v1.2`.)*
 
 ---
 
@@ -52,7 +52,7 @@ lib/
    - `notes` (TEXT, default `''`)
    - `isDone` (BOOL, default `false`)
    - `createdAt` (INTEGER)
-2. **`analysis_cache`** (siap pakai untuk `v1.1 Inspect`):
+2. **`analysis_cache`** (siap pakai untuk `v1.2 Inspect`):
    - `fileHash` (TEXT, PK), `fileName` (TEXT), `durationMs` (INTEGER), `detectedBpm` (REAL), `confidence` (REAL), `bpmRange` (TEXT), `hasTempoDrift` (BOOL), `energyBarsJson` (TEXT), `analyzedAt` (INTEGER)
 
 ---
@@ -77,7 +77,7 @@ lib/
 
 ---
 
-## Appendix — Blueprint `v1.1` (`Inspect`, Pitch-Shift Key, Delay Matrix)
+## Appendix — Blueprint `v1.2` (`Inspect`, Pitch-Shift Key, Delay Matrix)
 - MethodChannel: `com.djneed.app/decoder` (`analyzeFile`, `cancelAnalysis`, `readMetadata`)
 - EventChannel: `com.djneed.app/decoder_progress` (`{ progress, stage }`)
 - Native (Kotlin `MediaExtractor`/`MediaCodec`, Swift sekuensial `AVAudioFile`/`AVAudioConverter` dari frame 0 + cleanup `tmp` di `defer`) menghitung *low-band onset envelope* (~100 Hz) per chunk 2–4 detik dan membuang raw PCM di native (RAM < ~5 MB).

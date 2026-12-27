@@ -6,7 +6,7 @@
 
 <p align="center">
   Minimalist, 100% offline-first DJ companion for harmonic mixing and quick song capture.<br/>
-  <strong>v1.0.0</strong> · Rp0 Permanently · No Login · No Ads · Android & iOS (Sideload Safe)
+  <strong>v1.1.0</strong> · Rp0 Permanently · No Login · No Ads · Android & iOS (Sideload Safe)
 </p>
 
 ---
@@ -19,7 +19,7 @@
 
 ---
 
-## Features (`v1.0.0`)
+## Features (`v1.1.0`)
 
 ### 1. Camelot (Harmonic Wheel & Compatible Keys)
 - **Interactive 24-Key Camelot Wheel** (`CustomPainter`, 60 fps) with minor (`1A–12A`) inner ring and major (`1B–12B`) outer ring.
@@ -29,7 +29,13 @@
 - **Key Details:** Displays **Camelot + Standard Key**, **Traktor Open Key** (`8A → 1m`, `9A → 2m`, etc.), and all **7 diatonic scale notes**.
 - **Quick Save Shortcut:** 1-tap bookmark button opens **Add Song** with the active Camelot key pre-filled.
 
-### 2. Library (Offline Song Queue)
+### 2. BPM (BPM Calculator & Tempo Bridges) *(New in `v1.1.0`)*
+- **Tap Tempo & Precision Readout:** Tactile **Tap** pad (8-tap rolling average, 2.5s auto-reset), tap readout to edit BPM directly, and `-1` / `Reset` / `+1` controls.
+- **Tempo Bridges (2×2 Grid):** Live calculations for **`÷2` Half-Time**, **`×2` Double-Time**, **`3/4` Bridge** (`House → Hip-hop`), and **`4/3` Bridge** (`Hip-hop → House`). Tap any tile to apply it as the active BPM.
+- **Pitch Fader `%` Calculator:** Compare **Track A BPM → Track B BPM** (with 1-tap swap) to see the exact pitch `%`, BPM delta, and safe fader range tag (`±6%`, `±8%`, `±10%`, or `Wide`).
+- **Quick Save Shortcut:** 1-tap bookmark button opens **Add Song** with the active BPM pre-filled.
+
+### 3. Library (Offline Song Queue)
 - **Fast Capture:** Only **`Song Title`** is required; **`Artist`**, **`Tag`** (`Idea`, `Opener`, `Peak`, `Sample`, `Mashup`), **`Key`**, **`BPM`**, and **`Notes`** are optional.
 - **Checklist Status:** Track songs you heard that haven't been added to your DJ software yet (`All` | `To Add` | `Added`).
 - **Search & Symmetrical Filters:** Search by title, artist, tag, key, or notes; filter by status and tag.
@@ -82,4 +88,4 @@ dart run flutter_native_splash:create
 ---
 
 ## Roadmap
-See [`docs/roadmap_pengembangan_v1_0_0_v2_0.md`](docs/roadmap_pengembangan_v1_0_0_v2_0.md) for planned features in `v1.1`–`v2.0` (Pitch-Shift Calculator, Tap Tempo & Delay Matrix, Full-Track BPM Inspector with native Kotlin/Swift streaming decoders, Spectrogram, Live Mic BPM, Waveform/Cue Points, and RTA).
+See [`docs/roadmap_pengembangan_v1_0_0_v2_0.md`](docs/roadmap_pengembangan_v1_0_0_v2_0.md) for planned features in `v1.2`–`v2.0` (Pitch-Shift Key Calculator, Delay Matrix, Full-Track BPM Inspector with native Kotlin/Swift streaming decoders, Spectrogram, Live Mic BPM, Waveform/Cue Points, and RTA).

@@ -18,11 +18,12 @@ class VaultScreen extends ConsumerStatefulWidget {
   ConsumerState<VaultScreen> createState() => _VaultScreenState();
 }
 
-/// Opens the quick song editor bottom sheet used by both Library and Camelot.
+/// Opens the quick song editor bottom sheet used by Library, Camelot, and BPM.
 Future<TrackIdea?> showTrackIdeaEditor(
   BuildContext context, {
   TrackIdea? existing,
   MusicalKey? initialKey,
+  double? initialBpm,
 }) {
   return showModalBottomSheet<TrackIdea>(
     context: context,
@@ -34,6 +35,7 @@ Future<TrackIdea?> showTrackIdeaEditor(
     builder: (ctx) => _IdeaEditorSheet(
       existing: existing,
       initialKey: initialKey,
+      initialBpm: initialBpm,
     ),
   );
 }
@@ -672,9 +674,14 @@ class _IdeaCard extends StatelessWidget {
 }
 
 class _IdeaEditorSheet extends StatefulWidget {
-  const _IdeaEditorSheet({this.existing, this.initialKey});
+  const _IdeaEditorSheet({
+    this.existing,
+    this.initialKey,
+    this.initialBpm,
+  });
   final TrackIdea? existing;
   final MusicalKey? initialKey;
+  final double? initialBpm;
 
   @override
   State<_IdeaEditorSheet> createState() => _IdeaEditorSheetState();
@@ -695,8 +702,9 @@ class _IdeaEditorSheetState extends State<_IdeaEditorSheet> {
     final e = widget.existing;
     _title = TextEditingController(text: e?.title ?? '');
     _artist = TextEditingController(text: e?.artist ?? '');
+    final initialBpmValue = e?.bpm ?? widget.initialBpm;
     _bpm = TextEditingController(
-      text: e?.bpm != null ? e!.bpm!.toStringAsFixed(1) : '',
+      text: initialBpmValue != null ? initialBpmValue.toStringAsFixed(1) : '',
     );
     _notes = TextEditingController(text: e?.notes ?? '');
     _tag = e?.tag ?? 'Idea';

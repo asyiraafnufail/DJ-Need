@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/state/app_providers.dart';
 import 'core/theme/app_theme.dart';
+import 'features/bpm_calculator/presentation/bpm_screen.dart';
 import 'features/harmonic_lab/presentation/camelot_screen.dart';
 import 'features/vault/presentation/vault_screen.dart';
 
@@ -12,7 +13,7 @@ class DJNeedApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final tabIndex = ref.watch(activeTabIndexProvider).clamp(0, 1);
+    final tabIndex = ref.watch(activeTabIndexProvider).clamp(0, 2);
 
     return MaterialApp(
       title: 'DJNeed',
@@ -31,6 +32,7 @@ class DJNeedApp extends ConsumerWidget {
                 index: tabIndex,
                 children: const [
                   CamelotScreen(),
+                  BpmScreen(),
                   VaultScreen(),
                 ],
               ),
@@ -42,7 +44,7 @@ class DJNeedApp extends ConsumerWidget {
                   top: false,
                   child: Padding(
                     padding: const EdgeInsets.only(bottom: 12),
-                    child: _TwoTabPillNavbar(
+                    child: _PillNavbar(
                       selectedIndex: tabIndex,
                       onSelected: (index) {
                         if (index != tabIndex) {
@@ -62,8 +64,8 @@ class DJNeedApp extends ConsumerWidget {
   }
 }
 
-class _TwoTabPillNavbar extends StatelessWidget {
-  const _TwoTabPillNavbar({
+class _PillNavbar extends StatelessWidget {
+  const _PillNavbar({
     required this.selectedIndex,
     required this.onSelected,
   });
@@ -75,6 +77,7 @@ class _TwoTabPillNavbar extends StatelessWidget {
   Widget build(BuildContext context) {
     const items = [
       (icon: Icons.donut_large_rounded, label: 'Camelot'),
+      (icon: Icons.speed_rounded, label: 'BPM'),
       (icon: Icons.library_music_rounded, label: 'Library'),
     ];
 

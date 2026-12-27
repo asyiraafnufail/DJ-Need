@@ -5,7 +5,7 @@ import '../../features/inspector/data/audio_decoder_channel.dart';
 import '../../features/vault/data/vault_repository.dart';
 import '../database/app_database.dart';
 
-/// Active bottom navigation tab index: `0 = Camelot`, `1 = Library`.
+/// Active bottom navigation tab index: `0 = Camelot`, `1 = BPM`, `2 = Library`.
 final activeTabIndexProvider = StateProvider<int>((ref) => 0);
 
 /// Shared BPM value synced between Inspect ("Send to Lab") and Lab Tap Tempo (v1.1).

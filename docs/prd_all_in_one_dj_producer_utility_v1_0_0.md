@@ -1,10 +1,10 @@
 # Product Requirements Document (PRD)
-## DJNeed — Camelot, BPM & Offline Library (MVP v1.0.0)
+## DJNeed — Camelot, BPM & Offline Library (`v1.1.0`)
 
 | Atribut | Detail |
 | :--- | :--- |
 | **Nama Aplikasi** | DJNeed (`com.djneed.app`) |
-| **Versi** | `v1.0.0` (Focused DJ Companion MVP) |
+| **Versi** | `v1.1.0` (`v1.0.0` Released on GitHub) |
 | **Model Biaya** | Rp0 permanen (100% offline-first, tanpa backend, tanpa login, tanpa iklan) |
 | **Platform** | Android (`arm64-v8a` APK) & iOS 15.0+ (Unsigned IPA untuk sideload) |
 | **Tech Stack** | Flutter, Riverpod, Drift (SQLite), `CustomPainter`, `file_picker`, `share_plus` |
@@ -14,16 +14,16 @@
 ---
 
 ## 1. Tujuan & Latar Belakang
-**DJNeed `v1.0.0`** difokuskan menjadi tiga alat ringan yang paling sering dipakai DJ sehari-hari secara **100% offline**:
-1. **Interactive Camelot Wheel (`Safe` & `Pro`)** untuk mencari lawan kunci yang pas beserta Traktor Open Key dan *scale notes*.
-2. **BPM Calculator** untuk menghitung *Half/Double-Time*, *3/4 & 4/3 transition bridge*, **Tap Tempo**, dan **Pitch Fader `%`**.
-3. **Offline Song Library (`track_ideas`)** untuk mencatat cepat lagu-lagu yang sedang didengar tapi belum sempat dimasukkan ke aplikasi DJ (Rekordbox/Serato/Traktor/djay), lengkap dengan status `To Add` / `Added` dan Backup/Restore `.json`.
+**DJNeed `v1.0.0` (Released)** menghadirkan **Camelot Wheel (`Safe`/`Pro`)** dan **Offline Song Library**. Pada **`v1.1.0`**, DJNeed menambahkan **BPM Calculator** sebagai alat ketiga yang paling sering dipakai DJ sehari-hari secara **100% offline**:
+1. **Interactive Camelot Wheel (`Safe` & `Pro`)** *(v1.0.0)* untuk mencari lawan kunci yang pas beserta Traktor Open Key dan *scale notes*.
+2. **BPM Calculator** *(baru di v1.1.0)* untuk menghitung *Half/Double-Time*, *3/4 & 4/3 transition bridge*, **Tap Tempo**, dan **Pitch Fader `%`**.
+3. **Offline Song Library (`track_ideas`)** *(v1.0.0)* untuk mencatat cepat lagu-lagu yang sedang didengar tapi belum sempat dimasukkan ke aplikasi DJ (Rekordbox/Serato/Traktor/djay), lengkap dengan status `To Add` / `Added` dan Backup/Restore `.json`.
 
 **Target Pengguna Sekunder (Reviewer Portofolio):** Rekruter dan engineer yang mengunduh APK atau Unsigned IPA langsung dari GitHub Releases untuk menguji kualitas arsitektur, responsivitas UI, dan kestabilan aplikasi tanpa perlu membuat akun.
 
 ---
 
-## 2. Ruang Lingkup Fitur MVP v1.0.0 (3 Tab Fokus)
+## 2. Ruang Lingkup Fitur `v1.1.0` (3 Tab Fokus)
 
 Navigasi menggunakan *pill-highlight* bottom navbar simetris dengan 3 tab: **`Camelot`**, **`BPM`**, dan **`Library`**.
 
@@ -52,7 +52,7 @@ Navigasi menggunakan *pill-highlight* bottom navbar simetris dengan 3 tab: **`Ca
 
 ## 3. Skema Database Lokal (Drift / SQLite, `schemaVersion: 2`)
 - **`track_ideas`**: `id` (PK / UUID), `title`, `artist`, `tag`, `bpm` (nullable), `camelotKey` (nullable), `notes`, `isDone`, `createdAt`.
-- *(Tabel `analysis_cache` juga dipertahankan di schema untuk pengembangan Tab Inspect di `v1.1`.)*
+- *(Tabel `analysis_cache` juga dipertahankan di schema untuk pengembangan Tab Inspect di `v1.2`.)*
 
 ---
 
@@ -71,15 +71,16 @@ Navigasi menggunakan *pill-highlight* bottom navbar simetris dengan 3 tab: **`Ca
 
 ---
 
-## 6. Out of Scope (Ditunda ke v1.1 – v2.0)
-- **v1.1:** Pitch-Shift Key Calculator, Delay/Reverb Matrix (`1/4`–`1/16`, dotted & triplet), dan Tab **Inspect** (Metadata Reader, Quality Indicator, Full-Track Streaming BPM Analyzer native Kotlin/Swift + Dart `Isolate` + `analysis_cache`).
-- **v1.2:** Spectrogram / FFT penuh, Dynamic BPM, Live Mic BPM Detector, Master Tempo Off Simulator.
-- **v1.3:** Interactive Waveform + Cue Points + Cue Sheet Export.
+## 6. Out of Scope (Ditunda ke v1.2 – v2.0)
+- **v1.2:** Pitch-Shift Key Calculator, Delay/Reverb Matrix (`1/4`–`1/16`, dotted & triplet), dan Tab **Inspect** (Metadata Reader, Quality Indicator, Full-Track Streaming BPM Analyzer native Kotlin/Swift + Dart `Isolate` + `analysis_cache`).
+- **v1.3:** Spectrogram / FFT penuh, Dynamic BPM, Live Mic BPM Detector, Master Tempo Off Simulator.
+- **v1.4:** Interactive Waveform + Cue Points + Cue Sheet Export.
 - **v2.0:** Real-Time Analyzer (RTA), dB Meter, dan A-B Loop Practice Player.
 
 ---
 
-## 7. Acceptance Criteria v1.0.0
+## 7. Acceptance Criteria v1.1.0
+- [x] `v1.0.0` (`Camelot` + `Library`) dirilis di GitHub.
 - [ ] Seluruh fitur berjalan 100% dalam mode pesawat (offline).
 - [ ] Camelot Wheel akurat di mode `Safe` & `Pro` (termasuk wrap-around `12 ↔ 1`, `Open Key`, dan 7 *scale notes*).
 - [ ] BPM Calculator akurat menghitung `÷2` (Half-Time), `×2` (Double-Time), `3/4`, `4/3`, Tap Tempo, dan Pitch Fader `%`.

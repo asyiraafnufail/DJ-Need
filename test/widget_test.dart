@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('DJNeed v1.0.0 switches cleanly between Camelot and Library tabs', (tester) async {
+  testWidgets('DJNeed v1.1.0 switches cleanly between Camelot, BPM, and Library tabs', (tester) async {
     tester.view.physicalSize = const Size(1290, 2796);
     tester.view.devicePixelRatio = 3.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -34,6 +34,14 @@ void main() {
     expect(find.text('+1 Semitone'), findsOneWidget);
     expect(find.text('Parallel Major'), findsOneWidget);
     expect(find.text('Mood Shift'), findsOneWidget);
+
+    await tester.tap(find.text('BPM'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tempo Bridges'), findsOneWidget);
+    expect(find.text('Pitch Fader'), findsOneWidget);
+    expect(find.text('Half-Time'), findsOneWidget);
+    expect(find.text('Double-Time'), findsOneWidget);
 
     await tester.tap(find.text('Library'));
     await tester.pumpAndSettle();
