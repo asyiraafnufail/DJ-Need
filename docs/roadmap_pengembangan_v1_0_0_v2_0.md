@@ -1,12 +1,12 @@
 # Roadmap Pengembangan
-## DJNeed — Camelot & Offline Library
+## DJNeed — Camelot, BPM & Offline Library
 
-Strategi rilis menggunakan pendekatan bertahap: fokus pada **DJNeed `v1.0.0`** yang ramping dan langsung kepakai sehari-hari (**Camelot Wheel `Safe`/`Pro` + Offline Song Library**), lalu tambahkan utilitas tempo dan inspeksi audio full-track mulai `v1.1`.
+Strategi rilis menggunakan pendekatan bertahap: fokus pada **DJNeed `v1.0.0`** yang ramping dan langsung kepakai sehari-hari (**Camelot Wheel `Safe`/`Pro` + BPM Calculator + Offline Song Library**), lalu tambahkan utilitas delay dan inspeksi audio full-track mulai `v1.1`.
 
 ---
 
-## Milestone 1 — v1.0.0 (Camelot & Offline Library MVP)
-**Target Utama:** Rilis utilitas 2 tab yang ringan, minimalis, simetris, dan 100% offline (Android `.apk` + iOS `.ipa` *unsigned*).
+## Milestone 1 — v1.0.0 (Camelot, BPM & Offline Library MVP)
+**Target Utama:** Rilis utilitas 3 tab yang ringan, minimalis, simetris, dan 100% offline (Android `.apk` + iOS `.ipa` *unsigned*).
 
 ### Fase 1: Fondasi, Desain Minimalis & CI/CD
 - [x] Inisialisasi proyek Flutter **DJNeed** (package `djneed`, app ID `com.djneed.app`).
@@ -18,7 +18,11 @@ Strategi rilis menggunakan pendekatan bertahap: fokus pada **DJNeed `v1.0.0`** y
 - [x] **Interactive Camelot Wheel** (`CustomPainter`, target 60 fps) dengan toggle mode **`Safe`** (`Selected`, `+1 Energy`, `-1 Energy`, `Relative`) & **`Pro`** (`+2 Boost`, `+1 Semitone`, `Parallel Major/Minor`, `Mood Shift`).
 - [x] Shortcut 1 tap **`Add song to Library`** dengan Key Camelot otomatis terisi.
 
-### Fase 3: Tab `Library` & Finalisasi Rilis
+### Fase 3: Tab `BPM` (BPM Calculator)
+- [ ] Implementasi kalkulasi tempo (`bpm_math.dart`: `÷2` Half-Time, `×2` Double-Time, `3/4` & `4/3` transition bridge, dan **Pitch Fader `%`**) + unit test.
+- [ ] Bangun UI Tab **`BPM`** (`bpm_screen.dart`: input manual, nudge `-1`/`+1`, **Tap Tempo**, grid 2×2 bridge, Pitch Fader `%` Track A → B, dan shortcut **Add song to Library**).
+
+### Fase 4: Tab `Library` & Finalisasi Rilis
 - [x] Database Drift SQLite (`track_ideas`, `schemaVersion: 2`), CRUD cepat (1 field wajib `Song Title`), checklist `To Add` / `Added`.
 - [x] Search & filter simetris (`All` | `To Add` | `Added` + `Tag`).
 - [x] Backup & Restore `.json` lokal + unit test round-trip.
@@ -27,9 +31,9 @@ Strategi rilis menggunakan pendekatan bertahap: fokus pada **DJNeed `v1.0.0`** y
 
 ---
 
-## Milestone 2 — v1.1 (Tempo, Pitch & Full-Track Inspect)
-- [ ] **Pitch-Shift Calculator:** Jarak geser semitone & cents terpendek antar Track A & Track B.
-- [ ] **Tap Tempo & Delay/Reverb Matrix:** Ketuk tempo manual + tabel durasi `1/4`, `1/8`, `1/8D`, `1/16`, `1/4T` dalam `ms`.
+## Milestone 2 — v1.1 (Pitch Key, Delay & Full-Track Inspect)
+- [ ] **Pitch-Shift Key Calculator:** Jarak geser semitone & cents terpendek antar Track A & Track B.
+- [ ] **Delay/Reverb Matrix:** Tabel durasi `1/4`, `1/8`, `1/8D`, `1/16`, `1/4T` dalam `ms` terhubung dengan BPM aktif.
 - [ ] **Tab Inspect (Audio File & Full-Track BPM Analyzer):**
   - Kontrak `MethodChannel` (`com.djneed.app/decoder`) + `EventChannel` (`com.djneed.app/decoder_progress`).
   - Decoder native streaming chunking **Android (Kotlin `MediaExtractor` + `MediaCodec`)** dan sekuensial **iOS (Swift `AVAudioFile` + `AVAudioConverter` + `defer` cleanup)** yang menghitung *low-band onset envelope* (~100 Hz) lalu membuang raw PCM di native.

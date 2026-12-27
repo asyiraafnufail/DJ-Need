@@ -1,5 +1,5 @@
 # Product Requirements Document (PRD)
-## DJNeed — Camelot & Offline Library (MVP v1.0.0)
+## DJNeed — Camelot, BPM & Offline Library (MVP v1.0.0)
 
 | Atribut | Detail |
 | :--- | :--- |
@@ -14,17 +14,18 @@
 ---
 
 ## 1. Tujuan & Latar Belakang
-**DJNeed `v1.0.0`** difokuskan menjadi dua alat yang paling sering dipakai DJ sehari-hari secara **100% offline**:
+**DJNeed `v1.0.0`** difokuskan menjadi tiga alat ringan yang paling sering dipakai DJ sehari-hari secara **100% offline**:
 1. **Interactive Camelot Wheel (`Safe` & `Pro`)** untuk mencari lawan kunci yang pas beserta Traktor Open Key dan *scale notes*.
-2. **Offline Song Library (`track_ideas`)** untuk mencatat cepat lagu-lagu yang sedang didengar tapi belum sempat dimasukkan ke aplikasi DJ (Rekordbox/Serato/Traktor/djay), lengkap dengan status `To Add` / `Added` dan Backup/Restore `.json`.
+2. **BPM Calculator** untuk menghitung *Half/Double-Time*, *3/4 & 4/3 transition bridge*, **Tap Tempo**, dan **Pitch Fader `%`**.
+3. **Offline Song Library (`track_ideas`)** untuk mencatat cepat lagu-lagu yang sedang didengar tapi belum sempat dimasukkan ke aplikasi DJ (Rekordbox/Serato/Traktor/djay), lengkap dengan status `To Add` / `Added` dan Backup/Restore `.json`.
 
 **Target Pengguna Sekunder (Reviewer Portofolio):** Rekruter dan engineer yang mengunduh APK atau Unsigned IPA langsung dari GitHub Releases untuk menguji kualitas arsitektur, responsivitas UI, dan kestabilan aplikasi tanpa perlu membuat akun.
 
 ---
 
-## 2. Ruang Lingkup Fitur MVP v1.0.0 (2 Tab Fokus)
+## 2. Ruang Lingkup Fitur MVP v1.0.0 (3 Tab Fokus)
 
-Navigasi menggunakan *pill-highlight* bottom navbar simetris dengan 2 tab: **`Camelot`** dan **`Library`**.
+Navigasi menggunakan *pill-highlight* bottom navbar simetris dengan 3 tab: **`Camelot`**, **`BPM`**, dan **`Library`**.
 
 ### Tab 1 — Camelot (Interactive Camelot Wheel & Compatible Keys)
 - Roda 24 kunci (`1A–12A` minor ring dalam, `1B–12B` major ring luar) dengan highlight visual real-time.
@@ -35,7 +36,13 @@ Navigasi menggunakan *pill-highlight* bottom navbar simetris dengan 2 tab: **`Ca
   - **`Pro`:** `+2 Boost` (*Peak-hour lift*), `+1 Semitone` (*Dramatic lift*), `Parallel Major/Minor` (*Same root bass*), dan `Mood Shift` (*Emotional blend*).
 - Ketuk tile mana pun untuk langsung melompat ke kunci tersebut.
 
-### Tab 2 — Library (Offline Song Queue)
+### Tab 2 — BPM (BPM Calculator & Tempo Bridges)
+- **Input BPM Cepat:** Ketik angka manual (tap readout untuk edit), tombol nudge `-1` / `+1`, dan **Tap Tempo** ringan (rata-rata interval, auto-reset setelah 2,5 detik idle).
+- **Half / Double & Transition Bridges:** Menampilkan hasil real-time untuk **`÷2` (Half-Time)**, **`×2` (Double-Time)**, **`3/4` (`×0.75`)**, dan **`4/3` (`×1.333`)**. Mengetuk salah satu tile langsung menerapkan nilai tersebut sebagai BPM aktif.
+- **Pitch Fader `%` Calculator:** Bandingkan **Track A BPM → Track B BPM** untuk menghitung persentase geser pitch fader (`((B - A) / A) × 100%`) beserta indikator range aman (`±6%`, `±8%`, `±10%`, atau `Wide`).
+- **Shortcut ke Library:** Tombol ikon bookmark 1 tap membuka form **Add Song** dengan nilai BPM aktif sudah terisi otomatis.
+
+### Tab 3 — Library (Offline Song Queue)
 - **Catat Cepat:** Hanya **1 field wajib (`Song Title`)**; **Artist**, **Tag** (`Idea`, `Opener`, `Peak`, `Sample`, `Mashup`), **Key Camelot**, **BPM**, dan **Notes** semuanya opsional.
 - **Checklist Status (`To Add` / `Added`):** Tandai lagu yang sudah masuk ke app DJ (otomatis dicoret & pindah ke bawah).
 - **Search & Filter Simetris:** Pencarian judul, artis, catatan, tag, atau key; filter status (`All` | `To Add` | `Added`) + filter `Tag`.
@@ -65,7 +72,7 @@ Navigasi menggunakan *pill-highlight* bottom navbar simetris dengan 2 tab: **`Ca
 ---
 
 ## 6. Out of Scope (Ditunda ke v1.1 – v2.0)
-- **v1.1:** Pitch-Shift Calculator, Tap Tempo & Delay/Reverb Matrix, dan Tab **Inspect** (Metadata Reader, Quality Indicator, Full-Track Streaming BPM Analyzer native Kotlin/Swift + Dart `Isolate` + `analysis_cache`).
+- **v1.1:** Pitch-Shift Key Calculator, Delay/Reverb Matrix (`1/4`–`1/16`, dotted & triplet), dan Tab **Inspect** (Metadata Reader, Quality Indicator, Full-Track Streaming BPM Analyzer native Kotlin/Swift + Dart `Isolate` + `analysis_cache`).
 - **v1.2:** Spectrogram / FFT penuh, Dynamic BPM, Live Mic BPM Detector, Master Tempo Off Simulator.
 - **v1.3:** Interactive Waveform + Cue Points + Cue Sheet Export.
 - **v2.0:** Real-Time Analyzer (RTA), dB Meter, dan A-B Loop Practice Player.
@@ -75,6 +82,7 @@ Navigasi menggunakan *pill-highlight* bottom navbar simetris dengan 2 tab: **`Ca
 ## 7. Acceptance Criteria v1.0.0
 - [ ] Seluruh fitur berjalan 100% dalam mode pesawat (offline).
 - [ ] Camelot Wheel akurat di mode `Safe` & `Pro` (termasuk wrap-around `12 ↔ 1`, `Open Key`, dan 7 *scale notes*).
-- [ ] Shortcut *Add song to Library* dari tab Camelot menyimpan lagu dengan Key Camelot terisi otomatis.
+- [ ] BPM Calculator akurat menghitung `÷2` (Half-Time), `×2` (Double-Time), `3/4`, `4/3`, Tap Tempo, dan Pitch Fader `%`.
+- [ ] Shortcut *Add song to Library* dari tab Camelot & BPM menyimpan lagu dengan Key/BPM terisi otomatis.
 - [ ] Library mendukung CRUD, checklist `To Add` / `Added`, search & filter simetris, serta Backup/Restore JSON utuh.
 - [ ] Dua workflow GitHub Actions terpisah menghasilkan `DJNeed-android-arm64-v8a.apk` dan `DJNeed-unsigned.ipa`.

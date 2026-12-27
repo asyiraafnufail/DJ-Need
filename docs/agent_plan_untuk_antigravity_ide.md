@@ -1,7 +1,7 @@
 # Agent Execution Plan (Antigravity IDE)
-## Project: DJNeed — Camelot & Offline Library (`v1.0.0`)
+## Project: DJNeed — Camelot, BPM & Offline Library (`v1.0.0`)
 
-Dokumen ini adalah instruksi kerja terstruktur untuk **AI Agent di Antigravity IDE**. Scope aktif **`v1.0.0`** adalah **2 tab fokus (`Camelot` & `Library`)**. Blueprint teknis untuk **`Inspect`**, **Pitch Shift**, dan **Tap Tempo** tetap disimpan di bagian **Appendix (`v1.1`)**.
+Dokumen ini adalah instruksi kerja terstruktur untuk **AI Agent di Antigravity IDE**. Scope aktif **`v1.0.0`** adalah **3 tab fokus (`Camelot`, `BPM`, & `Library`)**. Blueprint teknis untuk **`Inspect`**, **Pitch-Shift Key Calculator**, dan **Delay Matrix** tetap disimpan di bagian **Appendix (`v1.1`)**.
 
 ---
 
@@ -13,11 +13,11 @@ Dokumen ini adalah instruksi kerja terstruktur untuk **AI Agent di Antigravity I
 
 ---
 
-## 1. Struktur Aktif (`v1.0.0` — 2 Tab)
+## 1. Struktur Aktif (`v1.0.0` — 3 Tab)
 ```text
 lib/
 ├── main.dart
-├── app.dart                                         # 2-tab Pill Navbar: Camelot | Library
+├── app.dart                                         # 3-tab Pill Navbar: Camelot | BPM | Library
 ├── core/
 │   ├── theme/app_theme.dart                         # Matte minimalist theme + geometry tokens
 │   ├── database/app_database.dart                   # Drift SQLite v2 (track_ideas, analysis_cache)
@@ -28,6 +28,9 @@ lib/
     │   ├── domain/camelot_math.dart                 # 24 keys, Open Key, scale notes, Safe & Pro moves
     │   ├── presentation/camelot_screen.dart         # Camelot Wheel + Safe/Pro + Add song shortcut
     │   └── presentation/widgets/camelot_wheel_painter.dart
+    ├── bpm_calculator/
+    │   ├── domain/bpm_math.dart                     # Half/Double, 3/4 & 4/3 bridges, Pitch Fader %
+    │   └── presentation/bpm_screen.dart             # Tap Tempo + Bridges + Pitch Fader % + Add song shortcut
     └── vault/
         ├── data/vault_repository.dart               # CRUD, checklist toggle, search/filter
         ├── domain/json_backup_service.dart          # Export/Import JSON v2
@@ -68,13 +71,13 @@ lib/
 
 ## 4. Verifikasi Sebelum Selesai
 - `flutter analyze` → **0 issues**.
-- `flutter test` → seluruh test (`camelot_math_test.dart`, `json_backup_service_test.dart`, `bpm_isolate_test.dart`, `widget_test.dart`) lulus.
+- `flutter test` → seluruh test (`camelot_math_test.dart`, `bpm_math_test.dart`, `json_backup_service_test.dart`, `bpm_isolate_test.dart`, `widget_test.dart`) lulus.
 - Validasi YAML kedua workflow di `.github/workflows/`.
 - Pastikan tidak ada `ffmpeg_kit_flutter`, tidak ada iOS App Extension, dan tidak ada permission `INTERNET` yang tidak diperlukan.
 
 ---
 
-## Appendix — Blueprint `v1.1` (`Inspect`, Pitch Shift, Tempo & Delay)
+## Appendix — Blueprint `v1.1` (`Inspect`, Pitch-Shift Key, Delay Matrix)
 - MethodChannel: `com.djneed.app/decoder` (`analyzeFile`, `cancelAnalysis`, `readMetadata`)
 - EventChannel: `com.djneed.app/decoder_progress` (`{ progress, stage }`)
 - Native (Kotlin `MediaExtractor`/`MediaCodec`, Swift sekuensial `AVAudioFile`/`AVAudioConverter` dari frame 0 + cleanup `tmp` di `defer`) menghitung *low-band onset envelope* (~100 Hz) per chunk 2–4 detik dan membuang raw PCM di native (RAM < ~5 MB).
